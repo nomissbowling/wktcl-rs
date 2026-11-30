@@ -1,0 +1,33 @@
+[package]
+name = "wk_tcl"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+description = "cdylib Rust worker package for tcl/tk"
+keywords.workspace = true
+categories.workspace = true
+license.workspace = true
+
+documentation = "https://docs.rs/wk_tcl/"
+homepage = "https://crates.io/crates/wk_tcl"
+repository.workspace = true
+
+readme.workspace = true
+
+#build = "build.rs"
+
+[lib]
+name = "wk_tcl"
+crate-type = ["cdylib"]
+
+[dependencies]
+wktcl = { path = "../lib", version = "=0.0.3" }
+asciiz = { version = "=0.1.4" }
+utl = { version = "=0.0.2" }
+
+thiserror = { version = "=2.0.20" }
+anyhow = { version = "=1.0.104" }
+
+[package.metadata.docs.rs]
+rustc-args = ["--cfg", "docsrs"]

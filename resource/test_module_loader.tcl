@@ -5,7 +5,7 @@ puts [info nameofexecutable]
 
 # set mod_p {/prj/_Pkgs/Rust/hoge_tcl.dll}
 # set mod_t {Hogetcl}
-set mod_p {/prj/Rust/wktcl-rs/target/release/wktcl.dll}
+set mod_p {/prj/Rust/wktcl-rs/target/release/wk_tcl.dll}
 set mod_t {Wktcl}
 
 button .b0 -text {loaded} -command {tk_messageBox -message [info loaded]}

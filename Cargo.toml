@@ -1,6 +1,9 @@
-[package]
-name = "wktcl"
-version = "0.0.2" # change with html_root_url in lib.rs
+[workspace]
+members = ["lib", "cdylib"]
+resolver = "2"
+
+[workspace.package]
+version = "0.0.3" # change with html_root_url in lib.rs
 edition = "2024"
 authors = ["nomissbowling <nomissbowling@yahoo.co.jp>"]
 
@@ -14,19 +17,3 @@ homepage = "https://crates.io/crates/wktcl"
 repository = "https://github.com/nomissbowling/wktcl-rs"
 
 readme = "README.md"
-
-#build = "build.rs"
-
-[lib]
-name = "wktcl"
-crate-type = ["cdylib"]
-
-[dependencies]
-asciiz = { version = "=0.1.4" }
-utl = { version = "=0.0.2" }
-
-thiserror = { version = "=2.0.20" }
-anyhow = { version = "=1.0.104" }
-
-[package.metadata.docs.rs]
-rustc-args = ["--cfg", "docsrs"]

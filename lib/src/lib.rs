@@ -1,31 +1,18 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.2")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.3")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
 //!
-//! - cargo test --release -- --nocapture
-//! - cargo test --release -- --show-output
+//! - cargo test --package wktcl --release -- --nocapture
+//! - cargo test --package wktcl --release -- --show-output
+//! - cargo build --package wktcl --release
 //! - cargo build --release
-//!
-//! - dumpbin /exports .\\target\\release\\wktcl.dll
-//!
-//! - # load ./target/release/libwktcl.so Wktcl
-//! - load ./target/release/wktcl.dll Wktcl
-//! - puts [iadd 3 5]  ;# => Hello, default string: 8 !
-//! - puts [iadd 3 5 abc]  ;# => Hello, abc: 8 !
-//! - puts [oadd 3 5]  ;# => Hello, default string: 8 !
-//! - puts [oadd 3 5 def]  ;# => Hello, def: 8 !
-//! - # unload ./target/release/libwktcl.so
-//! - unload ./target/release/wktcl.dll
 //!
 
 pub mod core;
 
-use utl::i8zp;
-
 use std::{result::Result, error::Error}; // str::Utf8Error
-use std::os::raw::{c_char, c_int, c_longlong, c_void}; // i8 i32 i64
-use std::ptr::null_mut; // {null_mut, null};
+use std::os::raw::{c_void, c_char, c_int, c_longlong}; // i8 i32 i64
 use std::io::Write;
 use std::fs::OpenOptions;
 
@@ -133,133 +120,57 @@ pub struct Tcl_Obj {_private: [u8; 0]}
 #[repr(C)]
 pub struct Tcl_Command {_private: [u8; 0]}
 
+/// ptr for del command func
+pub type TclCmdDeleteProc = unsafe extern "C" fn(client_data: *mut c_void);
+
 /// ptr for obj command func
 pub type TclObjCmdProc = unsafe extern "C" fn(
   client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int;
 
-/// ptr for del command func
-pub type TclCmdDeleteProc = unsafe extern "C" fn(client_data: *mut c_void);
-
 // link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll (build.rs link .lib)
 unsafe extern "C" {
+  /// Tcl_DeleteCommand
+  pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,
+    cmd_name: *const c_char) -> c_int;
+  /// Tcl_CreateObjCommand
   pub fn Tcl_CreateObjCommand(interp: *mut Tcl_Interp,
     cmd_name: *const c_char, proc: TclObjCmdProc, client_data: *mut c_void,
     delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void;
-  pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,
-    cmd_name: *const c_char) -> c_int;
+  /// Tcl_SetObjResult
   pub fn Tcl_SetObjResult(interp: *mut Tcl_Interp, obj_ptr: *mut Tcl_Obj);
+  /// Tcl_NewStringObj
   pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
 
+  /// Tcl_WrongNumArgs
   pub fn Tcl_WrongNumArgs(interp: *mut Tcl_Interp,
     objc: c_int, objv: *const *mut Tcl_Obj, message: *const c_char);
+  /// Tcl_GetIntFromObj
   pub fn Tcl_GetIntFromObj(interp: *mut Tcl_Interp,
     obj_ptr: *mut Tcl_Obj, int_ptr: *mut c_int) -> c_int;
+  /// Tcl_GetWideIntFromObj
   pub fn Tcl_GetWideIntFromObj(interp: *mut Tcl_Interp,
     obj_ptr: *mut Tcl_Obj, wide_ptr: *mut c_longlong) -> c_int;
+  /// Tcl_GetStringFromObj
   pub fn Tcl_GetStringFromObj( // interp: *mut Tcl_Interp,
     obj_ptr: *mut Tcl_Obj, length_ptr: *mut c_int) -> *const c_char;
 
+  /// Tcl_FindExecutable
   pub fn Tcl_FindExecutable(argv0: *const c_char);
-  pub fn Tcl_CreateInterp() -> *mut Tcl_Interp;
+  /// Tcl_DeleteInterp
   pub fn Tcl_DeleteInterp(interp: *mut Tcl_Interp);
+  /// Tcl_CreateInterp
+  pub fn Tcl_CreateInterp() -> *mut Tcl_Interp;
+  /// Tcl_Init
   pub fn Tcl_Init(interp: *mut Tcl_Interp) -> c_int;
+  /// Tcl_Eval
   pub fn Tcl_Eval(interp: *mut Tcl_Interp, script: *const c_char) -> c_int;
+  /// Tcl_GetStringResult
   pub fn Tcl_GetStringResult(interp: *mut Tcl_Interp) -> *const c_char;
+  /// Tk_Init
   pub fn Tk_Init(interp: *mut Tcl_Interp) -> c_int;
+  /// Tk_Mainloop
   pub fn Tk_MainLoop();
-}
-
-/// hello
-#[unsafe(no_mangle)]
-unsafe extern "C" fn hello(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  _objc: c_int, _objv: *const *mut Tcl_Obj) -> c_int {
-unsafe {
-  let obj = Tcl_NewStringObj(i8zp!("Hello Rust"), -1);
-  Tcl_SetObjResult(interp, obj);
-}
-  TCL_OK
-}
-
-/// iadd
-#[unsafe(no_mangle)]
-unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
-unsafe {
-  if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!("i32 i64 s"));
-    return TCL_ERROR;
-  }
-  let args = std::slice::from_raw_parts(objv, objc as usize);
-  let a = if let Ok(v) = as_i32_or_default(interp, args, 1, 1) { v }
-    else { return TCL_ERROR; };
-  let b = if let Ok(v) = as_i64_or_default(interp, args, 2, 1) { v }
-    else { return TCL_ERROR; };
-  let s = if let Ok(s) = as_str_or_default(args, 3, "default iadd") { s }
-    else { return TCL_ERROR; };
-
-  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a as i64 + b)), -1);
-  Tcl_SetObjResult(interp, obj);
-}
-  TCL_OK
-}
-
-/// oadd
-#[unsafe(no_mangle)]
-unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
-unsafe {
-  if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!("i32 i64 s"));
-    return TCL_ERROR;
-  }
-  let args = std::slice::from_raw_parts(objv, objc as usize);
-  let a = if let Ok(v) = as_i32_or_default(interp, args, 1, 0) { v }
-    else { return TCL_ERROR; };
-  let b = if let Ok(v) = as_i64_or_default(interp, args, 2, 0) { v }
-    else { return TCL_ERROR; };
-  let s = if let Ok(s) = as_str_or_default(args, 3, "default oadd") { s }
-    else { return TCL_ERROR; };
-
-  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a as i64 + b)), -1);
-  Tcl_SetObjResult(interp, obj);
-}
-  TCL_OK
-}
-
-/// init on load
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
-  c_int {
-unsafe {
-  Tcl_CreateObjCommand(interp, i8zp!("hello"), hello, null_mut(), None); // null()
-  Tcl_CreateObjCommand(interp, i8zp!("iadd"), iadd, null_mut(), None); // null()
-  Tcl_CreateObjCommand(interp, i8zp!("oadd"), oadd, null_mut(), None); // null()
-}
-//  common_path_log(LOGFILE, "=== Wktcl_Init REACHED ===", true)
-  TCL_OK
-}
-
-/// unload
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Wktcl_Unload(interp: *mut Tcl_Interp, flg: c_int) ->
-  c_int {
-//  common_path_log(LOGFILE, "=== Wktcl_Unload REACHED ===", false)
-  unsafe { Wktcl_SafeUnload(interp, flg) }
-//  TCL_OK
-}
-
-/// safe unload
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
-  c_int {
-unsafe {
-  Tcl_DeleteCommand(interp, i8zp!("hello"));
-  Tcl_DeleteCommand(interp, i8zp!("iadd"));
-  Tcl_DeleteCommand(interp, i8zp!("oadd"));
-}
-//  common_path_log(LOGFILE, "=== Wktcl_SafeUnload REACHED ===", false)
-  TCL_OK
 }
 
 /// test with [-- --nocapture] or [-- --show-output]
