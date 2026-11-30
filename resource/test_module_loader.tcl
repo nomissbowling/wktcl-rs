@@ -48,6 +48,18 @@ puts [iadd]  ;# => Hello, default iadd: 2 !
 puts [iadd 3]  ;# => Hello, default iadd: 4 !
 puts [iadd 3 5]  ;# => Hello, default iadd: 8 !
 puts [iadd 3 5 abc]  ;# => Hello, abc: 8 !
+
+puts [iadd 2 3 "\u3042"] ;# => Hello, あ: 5 !
+puts [iadd 2 3 [format %c 0x3042]] ;# => Hello, あ: 5 !
+puts [iadd 2 3 [encoding convertfrom utf-8 "\xe3\x81\x82"]] ;# => Hello, あ: 5 !
+puts [iadd 2 3 [encoding convertfrom utf-8 [binary format ccc 0xe3 0x81 0x82]]] ;# => Hello, あ: 5 !
+puts [iadd 2 3 [encoding convertfrom utf-8 [binary format ccc {*}[list 0xe3 0x81 0x82]]]] ;# => Hello, あ: 5 !
+
+puts [iadd 2 3 [encoding convertfrom utf-8 [binary format cccc {*}[list 0xc0 0xc1 0xf5 0xff]]]] ;# => illegal utf-8
+puts [iadd 2 3 [encoding convertfrom utf-8 [binary format cccc {*}[list 0x80 0x80 0x80 0x80]]]] ;# => illegal utf-8
+puts [iadd 2 3 [encoding convertfrom utf-8 [binary format cc {*}[list 0xe3 0x81]]]] ;# => illegal utf-8 short
+puts [iadd 2 3 [encoding convertto utf-8 [encoding convertfrom utf-8 "\xe3\x81\x82"]]] ;# => illegal utf-8 short
+
 puts [oadd]  ;# => Hello, default oadd: 0 !
 puts [oadd 3]  ;# => Hello, default oadd: 3 !
 puts [oadd 3 5]  ;# => Hello, default oadd: 8 !

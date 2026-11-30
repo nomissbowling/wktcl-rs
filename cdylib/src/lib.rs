@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.4")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.5")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -41,6 +41,7 @@ unsafe {
   let obj = Tcl_NewStringObj(i8zp!("Hello Rust"), -1);
   Tcl_SetObjResult(interp, obj);
 }
+//  common_path_log(LOGFILE, "hello", true);
   TCL_OK
 }
 
@@ -48,46 +49,54 @@ unsafe {
 #[unsafe(no_mangle)]
 unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  let wna = "i32 i64 s";
+(move || -> Result<c_int, Box<dyn Error>> {
 unsafe {
   if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!("i32 i64 s"));
-    return TCL_ERROR;
+    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    return Ok(TCL_ERROR);
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
-  let a = if let Ok(v) = args.as_i32_or_default(interp, 1, 1) { v }
-    else { return TCL_ERROR; } as i64;
-  let b = if let Ok(v) = args.as_i64_or_default(interp, 2, 1) { v }
-    else { return TCL_ERROR; };
-  let s = if let Ok(s) = args.as_str_or_default(3, "default iadd") { s }
-    else { return TCL_ERROR; };
-
+  let a = args.as_i32_or_default(interp, 1, 1)? as i64;
+  let b = args.as_i64_or_default(interp, 2, 1)?;
+  let s = args.as_str_or_default(3, "default iadd")?;
   let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
   Tcl_SetObjResult(interp, obj);
+  Ok(TCL_OK)
 }
-  TCL_OK
+})().map_or_else(|err| {
+unsafe {
+    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(&format!("{}: {}", err, wna)));
+    TCL_ERROR
+}
+  }, |r| r)
 }
 
 /// oadd
 #[unsafe(no_mangle)]
 unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  let wna = "i32 i64 s";
+(move || -> Result<c_int, Box<dyn Error>> {
 unsafe {
   if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!("i32 i64 s"));
-    return TCL_ERROR;
+    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    return Ok(TCL_ERROR);
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
-  let a = if let Ok(v) = args.as_i32_or_default(interp, 1, 0) { v }
-    else { return TCL_ERROR; } as i64;
-  let b = if let Ok(v) = args.as_i64_or_default(interp, 2, 0) { v }
-    else { return TCL_ERROR; };
-  let s = if let Ok(s) = args.as_str_or_default(3, "default oadd") { s }
-    else { return TCL_ERROR; };
-
+  let a = args.as_i32_or_default(interp, 1, 0)? as i64;
+  let b = args.as_i64_or_default(interp, 2, 0)?;
+  let s = args.as_str_or_default(3, "default oadd")?;
   let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
   Tcl_SetObjResult(interp, obj);
+  Ok(TCL_OK)
 }
-  TCL_OK
+})().map_or_else(|err| {
+unsafe {
+    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(&format!("{}: {}", err, wna)));
+    TCL_ERROR
+}
+  }, |r| r)
 }
 
 /// init on load
