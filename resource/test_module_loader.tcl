@@ -1,0 +1,56 @@
+# must exec as .tcl script
+
+puts $tcl_platform(pointerSize) ;# => 8
+puts [info nameofexecutable]
+
+# set mod_p {/prj/_Pkgs/Rust/hoge_tcl.dll}
+# set mod_t {Hogetcl}
+set mod_p {/prj/Rust/wktcl-rs/target/release/wktcl.dll}
+set mod_t {Wktcl}
+
+button .b0 -text {loaded} -command {tk_messageBox -message [info loaded]}
+pack .b0
+
+# .b0 configure -command { tk_messageBox -message [load $mod_p $mod_t] }
+button .b1 -text {load} -command {tk_messageBox -message [load $mod_p $mod_t]}
+pack .b1
+
+# .b0 configure -command { tk_messageBox -message [unload $mod_p] }
+button .b2 -text {unload} -command {tk_messageBox -message [unload $mod_p]}
+pack .b2
+
+# (test on ActiveTcl)
+# \activetcl\bin\wish (wish)
+# \activetcl\bin\tkcon.tcl (console)
+# \activetcl\bin\tclsh (sh)
+
+# console eval {
+
+# consoleinterp eval [...]
+
+puts [interp aliases]
+puts [interp aliases {}]
+
+puts [info loaded]
+puts [info loaded {}]
+puts [load $mod_p $mod_t]
+puts [info loaded]
+puts [info loaded {}]
+
+puts [info commands hello]
+puts [info commands iadd]
+puts [info commands oadd]
+
+puts [hello] ;# => Hello Rust
+puts [iadd 3 5]  ;# => Hello, default string: 8 !
+puts [iadd 3 5 abc]  ;# => Hello, abc: 8 !
+puts [oadd 3 5]  ;# => Hello, default string: 8 !
+puts [oadd 3 5 def]  ;# => Hello, def: 8 !
+
+puts [info loaded]
+puts [info loaded {}]
+puts [unload $mod_p] ;# unload [lindex [split [lindex [info loaded] 0] { }] 0]
+puts [info loaded]
+puts [info loaded {}]
+
+# }
