@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.5")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.6")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -36,13 +36,18 @@ use std::ptr::null_mut; // {null_mut, null};
 /// hello
 #[unsafe(no_mangle)]
 unsafe extern "C" fn hello(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  _objc: c_int, _objv: *const *mut Tcl_Obj) -> c_int {
-unsafe {
+  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  let wna = "no parameter";
+command_result!(interp, 1, objv, wna, {
+  if objc > 1 {
+    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    return Ok(TCL_ERROR);
+  }
   let obj = Tcl_NewStringObj(i8zp!("Hello Rust"), -1);
   Tcl_SetObjResult(interp, obj);
-}
 //  common_path_log(LOGFILE, "hello", true);
-  TCL_OK
+  Ok(TCL_OK)
+})
 }
 
 /// iadd
@@ -50,8 +55,7 @@ unsafe {
 unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
   let wna = "i32 i64 s";
-(move || -> Result<c_int, Box<dyn Error>> {
-unsafe {
+command_result!(interp, 1, objv, wna, {
   if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
@@ -63,13 +67,7 @@ unsafe {
   let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
   Tcl_SetObjResult(interp, obj);
   Ok(TCL_OK)
-}
-})().map_or_else(|err| {
-unsafe {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(&format!("{}: {}", err, wna)));
-    TCL_ERROR
-}
-  }, |r| r)
+})
 }
 
 /// oadd
@@ -77,8 +75,7 @@ unsafe {
 unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
   let wna = "i32 i64 s";
-(move || -> Result<c_int, Box<dyn Error>> {
-unsafe {
+command_result!(interp, 1, objv, wna, {
   if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
@@ -90,13 +87,7 @@ unsafe {
   let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
   Tcl_SetObjResult(interp, obj);
   Ok(TCL_OK)
-}
-})().map_or_else(|err| {
-unsafe {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(&format!("{}: {}", err, wna)));
-    TCL_ERROR
-}
-  }, |r| r)
+})
 }
 
 /// init on load

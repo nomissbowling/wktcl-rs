@@ -1,5 +1,8 @@
 # must exec as .tcl script
 
+wm geometry . 800x600+800+200
+console eval { wm geometry . 160x80+0+0 } ;# columns x rows
+
 puts $tcl_platform(pointerSize) ;# => 8
 puts [info nameofexecutable]
 
@@ -59,6 +62,13 @@ puts [iadd 2 3 [encoding convertfrom utf-8 [binary format cccc {*}[list 0xc0 0xc
 puts [iadd 2 3 [encoding convertfrom utf-8 [binary format cccc {*}[list 0x80 0x80 0x80 0x80]]]] ;# => illegal utf-8
 puts [iadd 2 3 [encoding convertfrom utf-8 [binary format cc {*}[list 0xe3 0x81]]]] ;# => illegal utf-8 short
 puts [iadd 2 3 [encoding convertto utf-8 [encoding convertfrom utf-8 "\xe3\x81\x82"]]] ;# => illegal utf-8 short
+
+# puts [iadd [expr {-65536*65536}] 3 {  }] ;# => wrong # args: should be "iadd expect i32: i32 i64 s"
+# puts [iadd [expr {-65536*65536+1}] 3 {  }] ;# => Hello,   : 4 ! #
+# puts [iadd [expr {65536*65536-1}] 3 {  }] ;# => Hello,   : 2 ! #
+# puts [iadd [expr {-65536*32768+1}] 3 {  }] ;# => Hello,   : -2147483644 ! #
+# puts [iadd [expr {-65536*32768}] 3 {  }] ;# => Hello,   : -2147483645 ! #
+# puts [iadd [expr {-65536*32768-1}] 3 {  }] ;# => Hello,   : 2147483650 ! #
 
 puts [oadd]  ;# => Hello, default oadd: 0 !
 puts [oadd 3]  ;# => Hello, default oadd: 3 !

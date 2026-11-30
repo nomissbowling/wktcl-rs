@@ -3,7 +3,7 @@ members = ["lib", "cdylib"]
 resolver = "2"
 
 [workspace.package]
-version = "0.0.5" # change with html_root_url in lib.rs
+version = "0.0.6" # change with html_root_url in lib.rs
 edition = "2024"
 authors = ["nomissbowling <nomissbowling@yahoo.co.jp>"]
 

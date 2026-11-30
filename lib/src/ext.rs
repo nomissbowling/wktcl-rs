@@ -38,7 +38,7 @@ impl TclArgs for [*mut Tcl_Obj] {
     else {
 unsafe {
       if Tcl_GetIntFromObj(interp, self[i], &mut v) == TCL_OK { Ok(v as i32) }
-      else { Err("i32".into()) }
+      else { Err("expect i32".into()) }
 }
     }
   }
@@ -57,7 +57,7 @@ unsafe {
     else {
 unsafe {
       if Tcl_GetWideIntFromObj(interp, self[i], &mut v) == TCL_OK { Ok(v as i64) }
-      else { Err("i64".into()) }
+      else { Err("expect i64".into()) }
 }
     }
   }
