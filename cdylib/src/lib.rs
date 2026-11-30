@@ -1,3 +1,4 @@
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.4")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -53,14 +54,14 @@ unsafe {
     return TCL_ERROR;
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
-  let a = if let Ok(v) = as_i32_or_default(interp, args, 1, 1) { v }
+  let a = if let Ok(v) = args.as_i32_or_default(interp, 1, 1) { v }
+    else { return TCL_ERROR; } as i64;
+  let b = if let Ok(v) = args.as_i64_or_default(interp, 2, 1) { v }
     else { return TCL_ERROR; };
-  let b = if let Ok(v) = as_i64_or_default(interp, args, 2, 1) { v }
-    else { return TCL_ERROR; };
-  let s = if let Ok(s) = as_str_or_default(args, 3, "default iadd") { s }
+  let s = if let Ok(s) = args.as_str_or_default(3, "default iadd") { s }
     else { return TCL_ERROR; };
 
-  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a as i64 + b)), -1);
+  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
   Tcl_SetObjResult(interp, obj);
 }
   TCL_OK
@@ -76,14 +77,14 @@ unsafe {
     return TCL_ERROR;
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
-  let a = if let Ok(v) = as_i32_or_default(interp, args, 1, 0) { v }
+  let a = if let Ok(v) = args.as_i32_or_default(interp, 1, 0) { v }
+    else { return TCL_ERROR; } as i64;
+  let b = if let Ok(v) = args.as_i64_or_default(interp, 2, 0) { v }
     else { return TCL_ERROR; };
-  let b = if let Ok(v) = as_i64_or_default(interp, args, 2, 0) { v }
-    else { return TCL_ERROR; };
-  let s = if let Ok(s) = as_str_or_default(args, 3, "default oadd") { s }
+  let s = if let Ok(s) = args.as_str_or_default(3, "default oadd") { s }
     else { return TCL_ERROR; };
 
-  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a as i64 + b)), -1);
+  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
   Tcl_SetObjResult(interp, obj);
 }
   TCL_OK

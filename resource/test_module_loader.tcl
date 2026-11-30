@@ -8,6 +8,8 @@ puts [info nameofexecutable]
 set mod_p {/prj/Rust/wktcl-rs/target/release/wk_tcl.dll}
 set mod_t {Wktcl}
 
+puts [clock format [file mtime $mod_p] -format {%Y-%m-%d %H:%M:%S}]
+
 button .b0 -text {loaded} -command {tk_messageBox -message [info loaded]}
 pack .b0
 
