@@ -42,9 +42,13 @@ puts [info commands iadd]
 puts [info commands oadd]
 
 puts [hello] ;# => Hello Rust
-puts [iadd 3 5]  ;# => Hello, default string: 8 !
+puts [iadd]  ;# => Hello, default iadd: 2 !
+puts [iadd 3]  ;# => Hello, default iadd: 4 !
+puts [iadd 3 5]  ;# => Hello, default iadd: 8 !
 puts [iadd 3 5 abc]  ;# => Hello, abc: 8 !
-puts [oadd 3 5]  ;# => Hello, default string: 8 !
+puts [oadd]  ;# => Hello, default oadd: 0 !
+puts [oadd 3]  ;# => Hello, default oadd: 3 !
+puts [oadd 3 5]  ;# => Hello, default oadd: 8 !
 puts [oadd 3 5 def]  ;# => Hello, def: 8 !
 
 puts [info loaded]

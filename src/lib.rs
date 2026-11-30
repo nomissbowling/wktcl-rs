@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.1")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.2")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -21,15 +21,9 @@
 
 pub mod core;
 
-use asciiz::u8z::U8zBuf;
+use utl::i8zp;
 
-/// macro i8zp! unsafe
-#[macro_export]
-macro_rules! i8zp {
-  ($s: expr) => { U8zBuf::from_u8array($s.as_bytes()).as_i8p() };
-}
-// pub use i8zp
-
+use std::{result::Result, error::Error}; // str::Utf8Error
 use std::os::raw::{c_char, c_int, c_longlong, c_void}; // i8 i32 i64
 use std::ptr::null_mut; // {null_mut, null};
 use std::io::Write;
@@ -67,6 +61,64 @@ pub fn common_path_log(p: &str, s: &str, flg: bool) -> c_int {
   if flg { create_empty(p); }
   out_log(p, s);
   TCL_OK
+}
+
+/// as_i32
+pub fn as_i32(interp: *mut Tcl_Interp,
+  args: &[*mut Tcl_Obj], i: usize) -> Result<i32, Box<dyn Error>> {
+  let mut v: c_int = 0;
+  if args.len() <= i { Err("less args".into()) }
+  else {
+unsafe {
+    if Tcl_GetIntFromObj(interp, args[i], &mut v) == TCL_OK { Ok(v as i32) }
+    else { Err("i32".into()) }
+}
+  }
+}
+
+/// as_i32_or_default
+pub fn as_i32_or_default(interp: *mut Tcl_Interp,
+  args: &[*mut Tcl_Obj], i: usize, d: i32) -> Result<i32, Box<dyn Error>> {
+  if args.len() <= i { Ok(d) } else { as_i32(interp, args, i) }
+}
+
+/// as_i64
+pub fn as_i64(interp: *mut Tcl_Interp,
+  args: &[*mut Tcl_Obj], i: usize) -> Result<i64, Box<dyn Error>> {
+  let mut v: c_longlong = 0;
+  if args.len() <= i { Err("less args".into()) }
+  else {
+unsafe {
+    if Tcl_GetWideIntFromObj(interp, args[i], &mut v) == TCL_OK { Ok(v as i64) }
+    else { Err("i64".into()) }
+}
+  }
+}
+
+/// as_i64_or_default
+pub fn as_i64_or_default(interp: *mut Tcl_Interp,
+  args: &[*mut Tcl_Obj], i: usize, d: i64) -> Result<i64, Box<dyn Error>> {
+  if args.len() <= i { Ok(d) } else { as_i64(interp, args, i) }
+}
+
+/// as_str
+pub fn as_str<'a>(args: &'a [*mut Tcl_Obj], i: usize) ->
+  Result<&'a str, Box<dyn Error>> {
+  if args.len() <= i { Err("less args".into()) }
+  else {
+unsafe {
+    let mut slen: c_int = 0;
+    let s_ptr = Tcl_GetStringFromObj(args[i], &mut slen);
+    let u8s = std::slice::from_raw_parts(s_ptr as *const u8, slen as usize);
+    Ok(std::str::from_utf8(u8s)?)
+}
+  }
+}
+
+/// as_str_or_default
+pub fn as_str_or_default<'a>(args: &'a [*mut Tcl_Obj], i: usize, s: &'a str) ->
+  Result<&'a str, Box<dyn Error>> {
+  if args.len() <= i { Ok(s) } else { as_str(args, i) }
 }
 
 /// fake Tcl_Interp
@@ -134,31 +186,17 @@ unsafe {
 unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
 unsafe {
-  if objc > 4 || objc < 3 {
+  if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!("i32 i64 s"));
     return TCL_ERROR;
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
-
-  let mut a: c_int = 0;
-  if Tcl_GetIntFromObj(interp, args[1], &mut a) != TCL_OK { return TCL_ERROR; }
-  let a = a as i32;
-
-  let mut b: c_longlong = 0;
-  if Tcl_GetWideIntFromObj(interp, args[2], &mut b) != TCL_OK { return TCL_ERROR; }
-  let b = b as i64;
-
-  let s = if objc < 4 {
-    "default string"
-  } else {
-    let mut slen: c_int = 0;
-    let s_ptr = Tcl_GetStringFromObj(args[3], &mut slen);
-    let u8s = std::slice::from_raw_parts(s_ptr as *const u8, slen as usize);
-    match std::str::from_utf8(u8s) {
-    Ok(s) => s,
-    Err(_) => { return TCL_ERROR; }
-    }
-  };
+  let a = if let Ok(v) = as_i32_or_default(interp, args, 1, 1) { v }
+    else { return TCL_ERROR; };
+  let b = if let Ok(v) = as_i64_or_default(interp, args, 2, 1) { v }
+    else { return TCL_ERROR; };
+  let s = if let Ok(s) = as_str_or_default(args, 3, "default iadd") { s }
+    else { return TCL_ERROR; };
 
   let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a as i64 + b)), -1);
   Tcl_SetObjResult(interp, obj);
@@ -171,31 +209,17 @@ unsafe {
 unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
 unsafe {
-  if objc > 4 || objc < 3 {
+  if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!("i32 i64 s"));
     return TCL_ERROR;
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
-
-  let mut a: c_int = 0;
-  if Tcl_GetIntFromObj(interp, args[1], &mut a) != TCL_OK { return TCL_ERROR; }
-  let a = a as i32;
-
-  let mut b: c_longlong = 0;
-  if Tcl_GetWideIntFromObj(interp, args[2], &mut b) != TCL_OK { return TCL_ERROR; }
-  let b = b as i64;
-
-  let s = if objc < 4 {
-    "default string"
-  } else {
-    let mut slen: c_int = 0;
-    let s_ptr = Tcl_GetStringFromObj(args[3], &mut slen);
-    let u8s = std::slice::from_raw_parts(s_ptr as *const u8, slen as usize);
-    match std::str::from_utf8(u8s) {
-    Ok(s) => s,
-    Err(_) => { return TCL_ERROR; }
-    }
-  };
+  let a = if let Ok(v) = as_i32_or_default(interp, args, 1, 0) { v }
+    else { return TCL_ERROR; };
+  let b = if let Ok(v) = as_i64_or_default(interp, args, 2, 0) { v }
+    else { return TCL_ERROR; };
+  let s = if let Ok(s) = as_str_or_default(args, 3, "default oadd") { s }
+    else { return TCL_ERROR; };
 
   let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a as i64 + b)), -1);
   Tcl_SetObjResult(interp, obj);
