@@ -30,10 +30,10 @@ pub type TclObjCmdProc = unsafe extern "C" fn(
 
 // link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll (build.rs link .lib)
 unsafe extern "C" {
-  /// Tcl_DecrRefCount
-  pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
-  /// Tcl_IncrRefCount
-  pub fn Tcl_IncrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
+  // Tcl_DecrRefCount
+  //pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
+  // Tcl_IncrRefCount
+  //pub fn Tcl_IncrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
   /// Tcl_GetObjResult
   pub fn Tcl_GetObjResult(interp: *mut Tcl_Interp) -> *mut Tcl_Obj;
   /// Tcl_SetObjResult
