@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.8")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.9")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -106,7 +106,7 @@ command_result!(interp, 1, objc, objv, wna, {
   }
   let args = std::slice::from_raw_parts(objv, objc as usize);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
-  let l = args.as_list_or_default(interp, 2, "1 2 3")?;
+  let l = args.as_list_or_default(interp, 2, "1 2 3 0")?;
   let s = args.as_str_or_default(3, "default addl")?;
   let obj = Tcl_NewStringObj(i8zp!(&format!("{} {} {}", s, TclLst(l), a)), -1);
   Tcl_SetObjResult(interp, obj);

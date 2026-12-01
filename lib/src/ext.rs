@@ -49,6 +49,9 @@ pub trait TclArgs {
   /// as_list_or_default
   fn as_list_or_default<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>>;
+  /// from
+  fn from<'a>(interp: *mut Tcl_Interp, lst: *mut Tcl_Obj) ->
+    Result<&'a Self, Box<dyn Error>>;
 }
 
 /// TclArgs for [*mut Tcl_Obj]
@@ -116,19 +119,7 @@ unsafe {
   fn as_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize) ->
     Result<&'a Self, Box<dyn Error>> {
     if self.len() <= i { Err("less args".into()) }
-    else {
-unsafe {
-      let mut objc: c_int = 0;
-      let mut objv: *mut *mut Tcl_Obj = null_mut();
-      if Tcl_ListObjGetElements(interp, self[i],
-        &mut objc, &mut objv) != TCL_OK { Err("invalid list".into()) }
-      else {
-        let elms: &Self = if objc <= 0 || objv.is_null() { &[] }
-        else { std::slice::from_raw_parts(objv, objc as usize) };
-        Ok(elms)
-      }
-}
-    }
+    else { TclArgs::from(interp, self[i]) }
   }
 
   /// as_list_or_default
@@ -141,26 +132,33 @@ unsafe {
         Err("invalid list".into())
       } else {
         let lst: *mut Tcl_Obj = Tcl_GetObjResult(interp);
-        let elms: &Self = if lst.is_null() { &[] }
+        if lst.is_null() { Ok(&[]) }
         else {
+          // Tcl_IncrRefCount(lst) Tcl_DecrRefCount(lst)
           // must keep lifetime of Tcl_GetObjResult
           // (Tcl_Eval or Tcl_SetObjResult will destroy it)
           // be careful to get last error
-      let mut objc: c_int = 0;
-      let mut objv: *mut *mut Tcl_Obj = null_mut();
-      if Tcl_ListObjGetElements(interp, lst,
-        &mut objc, &mut objv) != TCL_OK { return Err("invalid list".into()); }
-      else {
-        // Tcl_IncrRefCount(lst);
-        let elms: &Self = if objc <= 0 || objv.is_null() { &[] }
-        else { std::slice::from_raw_parts(objv, objc as usize) };
-        // Tcl_DecrRefCount(lst);
-        elms
-      }
-        };
-        Ok(elms) // should clone all items as soon as possible
+          // should clone all items as soon as possible
+          TclArgs::from(interp, lst)
+        }
       }
 }
     }
+  }
+
+  /// from
+  fn from<'a>(interp: *mut Tcl_Interp, lst: *mut Tcl_Obj) ->
+    Result<&'a Self, Box<dyn Error>> {
+unsafe {
+    let mut objc: c_int = 0;
+    let mut objv: *mut *mut Tcl_Obj = null_mut();
+    if Tcl_ListObjGetElements(interp, lst,
+      &mut objc, &mut objv) != TCL_OK { Err("invalid list".into()) }
+    else {
+      let elms: &Self = if objc <= 0 || objv.is_null() { &[] }
+      else { std::slice::from_raw_parts(objv, objc as usize) };
+      Ok(elms)
+    }
+}
   }
 }
