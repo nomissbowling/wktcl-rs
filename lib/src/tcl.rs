@@ -30,6 +30,17 @@ pub type TclObjCmdProc = unsafe extern "C" fn(
 
 // link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll (build.rs link .lib)
 unsafe extern "C" {
+  /// Tcl_DecrRefCount
+  pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
+  /// Tcl_IncrRefCount
+  pub fn Tcl_IncrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
+  /// Tcl_GetObjResult
+  pub fn Tcl_GetObjResult(interp: *mut Tcl_Interp) -> *mut Tcl_Obj;
+  /// Tcl_SetObjResult
+  pub fn Tcl_SetObjResult(interp: *mut Tcl_Interp, obj_ptr: *mut Tcl_Obj);
+  /// Tcl_NewStringObj
+  pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
+
   /// Tcl_DeleteCommand
   pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,
     cmd_name: *const c_char) -> c_int;
@@ -37,10 +48,6 @@ unsafe extern "C" {
   pub fn Tcl_CreateObjCommand(interp: *mut Tcl_Interp,
     cmd_name: *const c_char, proc: TclObjCmdProc, client_data: *mut c_void,
     delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void;
-  /// Tcl_SetObjResult
-  pub fn Tcl_SetObjResult(interp: *mut Tcl_Interp, obj_ptr: *mut Tcl_Obj);
-  /// Tcl_NewStringObj
-  pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
 
   /// Tcl_WrongNumArgs
   pub fn Tcl_WrongNumArgs(interp: *mut Tcl_Interp,
@@ -52,8 +59,12 @@ unsafe extern "C" {
   pub fn Tcl_GetWideIntFromObj(interp: *mut Tcl_Interp,
     obj_ptr: *mut Tcl_Obj, wide_ptr: *mut c_longlong) -> c_int;
   /// Tcl_GetStringFromObj
-  pub fn Tcl_GetStringFromObj( // interp: *mut Tcl_Interp,
+  pub fn Tcl_GetStringFromObj(
     obj_ptr: *mut Tcl_Obj, length_ptr: *mut c_int) -> *const c_char;
+
+  /// Tcl_ListObjGetElements
+  pub fn Tcl_ListObjGetElements(interp: *mut Tcl_Interp, listPtr: *mut Tcl_Obj,
+    objcPtr: *mut c_int, objvPtr: *mut *mut *mut Tcl_Obj) -> c_int;
 
   /// Tcl_FindExecutable
   pub fn Tcl_FindExecutable(argv0: *const c_char);

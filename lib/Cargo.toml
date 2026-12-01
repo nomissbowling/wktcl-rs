@@ -22,6 +22,9 @@ name = "wktcl"
 crate-type = ["lib"]
 
 [dependencies]
+asciiz = { version = "=0.1.4" }
+utl = { version = "=0.0.2" }
+
 thiserror = { version = "=2.0.20" }
 anyhow = { version = "=1.0.104" }
 
