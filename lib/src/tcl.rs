@@ -8,6 +8,9 @@ pub const TCL_OK: c_int = 0;
 /// TCL_ERROR
 pub const TCL_ERROR: c_int = 1;
 
+/// ptr for Tcl_FreeProc (name changed typedef: obsoleted with Tcl_SetResult)
+pub type TclFreeProc = unsafe extern "C" fn(p: *const c_char);
+
 /// fake Tcl_Interp
 #[repr(C)]
 pub struct Tcl_Interp {_private: [u8; 0]}
@@ -20,10 +23,10 @@ pub struct Tcl_Obj {_private: [u8; 0]}
 #[repr(C)]
 pub struct Tcl_Command {_private: [u8; 0]}
 
-/// ptr for del command func
+/// ptr for del command func (name changed typedef)
 pub type TclCmdDeleteProc = unsafe extern "C" fn(client_data: *mut c_void);
 
-/// ptr for obj command func
+/// ptr for obj command func (name changed typedef)
 pub type TclObjCmdProc = unsafe extern "C" fn(
   client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int;
@@ -78,6 +81,11 @@ unsafe extern "C" {
   pub fn Tcl_Eval(interp: *mut Tcl_Interp, script: *const c_char) -> c_int;
   /// Tcl_GetStringResult
   pub fn Tcl_GetStringResult(interp: *mut Tcl_Interp) -> *const c_char;
+  // Tcl_SetStringResult (not exist: must use Tcl_SetObjResult)
+  //pub fn Tcl_SetStringResult(interp: *mut Tcl_Interp, s: *const c_char);
+  // Tcl_SetResult (obsoleted: must use Tcl_SetObjResult)
+  //pub fn Tcl_SetResult(interp: *mut Tcl_Interp,
+  //  s: *const c_char, freeproc: TclFreeProc);
   /// Tk_Init
   pub fn Tk_Init(interp: *mut Tcl_Interp) -> c_int;
   /// Tk_Mainloop

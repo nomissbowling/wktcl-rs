@@ -75,9 +75,14 @@ puts [oadd 3]  ;# => Hello, default oadd: 3 !
 puts [oadd 3 5]  ;# => Hello, default oadd: 8 !
 puts [oadd 3 5 def]  ;# => Hello, def: 8 !
 
-puts [addl 3 {7 8 9} xyz] ;# => xyz [list 7 8 9] 3
-puts [addl 3 {4 5 6}] ;# => default addl [list 4 5 6] 3
-puts [addl 3] ;# => default addl [list 1 2 3 0] 3
+puts [addl 3 {7 8 9} xyz] ;# => xyz {7 8 9} 3
+puts [addl 3 {4 5 6}] ;# => default addl {4 5 6} 3
+puts [addl 3] ;# => default addl {1 {2 3} 0} 3
+puts [addl 3 [list 1 {2 3} 0]] ;# => default addl {1 {2 3} 0} 3
+puts [addl 3 [list 1 [list 2 3] 0]] ;# => default addl {1 {2 3} 0} 3
+puts [addl 3 [list 1 [list 2] 0]] ;# => default addl {1 2 0} 3
+puts [addl 3 [list 1 [list 2 [list 4 5] 3] 0]] ;# => default addl {1 {2 {4 5} 3} 0} 3
+puts [addl 3 [list 1 [list 2 [list 4 [list 6 7] 5] 3] 0]] ;# => default addl {1 {2 {4 {6 7} 5} 3} 0} 3
 
 puts [info loaded]
 puts [info loaded {}]

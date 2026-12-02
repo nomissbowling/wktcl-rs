@@ -10,16 +10,39 @@ use std::os::raw::{c_int, c_longlong}; // i32 i64
 use std::ptr::null_mut; // {null_mut, null};
 
 /// TclLst
-pub struct TclLst<'a>(pub &'a [*mut Tcl_Obj]);
+pub struct TclLst<'a>(pub &'a [*mut Tcl_Obj], pub *mut Tcl_Interp);
+
+/// impl Debug for TclLst
+impl std::fmt::Debug for TclLst<'_> {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    let mut s = Vec::<String>::new();
+    (0..self.0.len()).into_iter().for_each(|k| {
+/*
+      s.push(self.0.as_str(k).map_or_else( // needless _or_default when k < len
+        |e| format!("{{{}}}", e), // not suppress failure
+        |s| format!("{{{}}}", s))); // item as {item} *to surface hidden BUG*
+*/
+      s.push(self.0.as_str_care_list(self.1, k).map_or_else(
+        |e| format!("{{{}}}", e), // not suppress failure
+        // output list in list as {string} *not care deep nesting list*
+        |(s, f)| if f { format!("{{{}}}", s) } else { format!("{{{}}}", s) }));
+    });
+    write!(f, "{{{}}}", s.join(" ")) // "[list {}]"
+  }
+}
 
 /// impl Display for TclLst
 impl std::fmt::Display for TclLst<'_> {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-    let mut s = Vec::<&str>::new();
+    let mut s = Vec::<String>::new();
     (0..self.0.len()).into_iter().for_each(|k| {
-      s.push(self.0.as_str_or_default(k, "").map_or("", |s| s));
+      s.push(self.0.as_str_care_list(self.1, k).map_or_else(
+        |e| format!("{{{}}}", e), // not suppress failure
+        // output list in list as {string} *not care deep nesting list*
+        |(s, f)| if f { format!("{}", s) } else { format!("{{{}}}", s) }));
+//        |(s, _f)| s.to_string())); // output list in list as flatten
     });
-    write!(f, "[list {}]", s.join(" "))
+    write!(f, "{{{}}}", s.join(" ")) // "[list {}]"
   }
 }
 
@@ -43,15 +66,30 @@ pub trait TclArgs {
   /// as_str_or_default
   fn as_str_or_default<'a>(&'a self, i: usize, s: &'a str) ->
     Result<&'a str, Box<dyn Error>>;
+  /// as_str_care_list
+  fn as_str_care_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize) ->
+    Result<(&'a str, bool), Box<dyn Error>>;
   /// as_list
   fn as_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize) ->
     Result<&'a Self, Box<dyn Error>>;
-  /// as_list_or_default
-  fn as_list_or_default<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+  /// as_list_or_default_obj
+  fn as_list_or_default_obj<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+    d: *mut Tcl_Obj) -> Result<&'a Self, Box<dyn Error>>;
+  /// as_list_or_default_str
+  fn as_list_or_default_str<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>>;
+  /// as_list_or_default_eval
+  fn as_list_or_default_eval<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+    d: &'a str) -> Result<&'a Self, Box<dyn Error>>;
+  /// as_list_or_default_list
+  fn as_list_or_default_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+    d: &'a Self) -> Result<&'a Self, Box<dyn Error>>;
   /// from
   fn from<'a>(interp: *mut Tcl_Interp, lst: *mut Tcl_Obj) ->
     Result<&'a Self, Box<dyn Error>>;
+  /// prep_list
+  fn prep_list(interp: *mut Tcl_Interp, o: *mut Tcl_Obj) ->
+    Option<(c_int, *mut *mut Tcl_Obj)>;
 }
 
 /// TclArgs for [*mut Tcl_Obj]
@@ -102,9 +140,11 @@ unsafe {
 unsafe {
       let mut slen: c_int = 0;
       let s_ptr = Tcl_GetStringFromObj(self[i], &mut slen);
-      // ??? check s_ptr.is_null()
-      let u8s = std::slice::from_raw_parts(s_ptr as *const u8, slen as usize);
-      Ok(std::str::from_utf8(u8s)?)
+      if slen <= 0 || s_ptr.is_null() { Ok("") }
+      else {
+        let s = std::slice::from_raw_parts(s_ptr as *const u8, slen as usize);
+        Ok(std::str::from_utf8(s)?)
+      }
 }
     }
   }
@@ -115,6 +155,20 @@ unsafe {
     if self.len() <= i { Ok(s) } else { self.as_str(i) }
   }
 
+  /// as_str_care_list
+  fn as_str_care_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize) ->
+    Result<(&'a str, bool), Box<dyn Error>> {
+    if self.len() <= i { Err("less args".into()) }
+    else {
+      let f = if let Some((objc, objv)) = Self::prep_list(interp, self[i]) {
+        if objc <= 0 || objv.is_null() { true } else { objc < 2 }
+      } else {
+        true
+      };
+      Ok((self.as_str(i)?, f))
+    }
+  }
+
   /// as_list
   fn as_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize) ->
     Result<&'a Self, Box<dyn Error>> {
@@ -122,8 +176,33 @@ unsafe {
     else { TclArgs::from(interp, self[i]) }
   }
 
-  /// as_list_or_default
-  fn as_list_or_default<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+  /// as_list_or_default_obj
+  fn as_list_or_default_obj<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+    d: *mut Tcl_Obj) -> Result<&'a Self, Box<dyn Error>> {
+    if self.len() > i { self.as_list(interp, i) }
+    else { TclArgs::from(interp, d) }
+  }
+
+  /// as_list_or_default_str
+  /// - {1 [list 2 3] 0} ;# => {{1} {[list} {2} {3]} {0}} ;# *cause hidden BUG*
+  /// - {1 {[list 2 3]} 0} ;# => {{1} {[list 2 3]} {0}} ;# as inner string
+  fn as_list_or_default_str<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+    d: &'a str) -> Result<&'a Self, Box<dyn Error>> {
+    if self.len() > i { self.as_list(interp, i) }
+    else {
+unsafe {
+      let lst: *mut Tcl_Obj = Tcl_NewStringObj(i8zp!(d), -1);
+      // Tcl_SetObjResult(interp, lst);
+      // let lst: *mut Tcl_Obj = Tcl_GetObjResult(interp);
+      TclArgs::from(interp, lst)
+}
+    }
+  }
+
+  /// as_list_or_default_eval
+  /// - {1 [list 2 3] 0} ;# => {{1} {{2 3}} {0}} ;# nest OK
+  /// - {1 {[list 2 3]} 0} ;# => {{1} {[list 2 3]} {0}} ;# as inner string
+  fn as_list_or_default_eval<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>> {
     if self.len() > i { self.as_list(interp, i) }
     else {
@@ -132,33 +211,51 @@ unsafe {
         Err("invalid list".into())
       } else {
         let lst: *mut Tcl_Obj = Tcl_GetObjResult(interp);
-        if lst.is_null() { Ok(&[]) }
-        else {
-          // Tcl_IncrRefCount(lst) Tcl_DecrRefCount(lst)
-          // must keep lifetime of Tcl_GetObjResult
-          // (Tcl_Eval or Tcl_SetObjResult will destroy it)
-          // be careful to get last error
-          // should clone all items as soon as possible
-          TclArgs::from(interp, lst)
-        }
+        TclArgs::from(interp, lst)
+        // Tcl_IncrRefCount(lst) Tcl_DecrRefCount(lst)
+        // must keep lifetime of Tcl_GetObjResult
+        // (Tcl_Eval or Tcl_SetObjResult will destroy it)
+        // be careful to get last error
+        // should clone all items as soon as possible
       }
 }
     }
+  }
+
+  /// as_list_or_default_list
+  fn as_list_or_default_list<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
+    d: &'a Self) -> Result<&'a Self, Box<dyn Error>> {
+    if self.len() > i { self.as_list(interp, i) } else { Ok(d) }
   }
 
   /// from
   fn from<'a>(interp: *mut Tcl_Interp, lst: *mut Tcl_Obj) ->
     Result<&'a Self, Box<dyn Error>> {
 unsafe {
-    let mut objc: c_int = 0;
-    let mut objv: *mut *mut Tcl_Obj = null_mut();
-    if Tcl_ListObjGetElements(interp, lst,
-      &mut objc, &mut objv) != TCL_OK { Err("invalid list".into()) }
-    else {
+    if let Some((objc, objv)) = Self::prep_list(interp, lst) {
       let elms: &Self = if objc <= 0 || objv.is_null() { &[] }
       else { std::slice::from_raw_parts(objv, objc as usize) };
       Ok(elms)
+    } else {
+      Err("invalid list".into())
     }
 }
+  }
+
+  /// prep_list
+  fn prep_list(interp: *mut Tcl_Interp, o: *mut Tcl_Obj) ->
+    Option<(c_int, *mut *mut Tcl_Obj)> {
+    if o.is_null() { Some((0, null_mut())) }
+    else {
+unsafe {
+      let mut objc: c_int = 0;
+      let mut objv: *mut *mut Tcl_Obj = null_mut();
+      if Tcl_ListObjGetElements(interp, o, &mut objc, &mut objv) != TCL_OK {
+        None
+      } else {
+        Some((objc, objv))
+      }
+}
+    }
   }
 }
