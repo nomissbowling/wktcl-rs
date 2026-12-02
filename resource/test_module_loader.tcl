@@ -81,6 +81,10 @@ puts [addl 3] ;# => default addl {1 {2 3} 0} 3
 puts [addl 3 [list 1 {2 3} 0]] ;# => default addl {1 {2 3} 0} 3
 puts [addl 3 [list 1 [list 2 3] 0]] ;# => default addl {1 {2 3} 0} 3
 puts [addl 3 [list 1 [list 2] 0]] ;# => default addl {1 2 0} 3
+puts [addl 3 [list 1 [list] 0]] ;# => default addl {1 {} 0} 3
+puts [addl 3 [list 1 {} 0]] ;# => default addl {1 {} 0} 3
+puts [addl 3 [list 1 "" 0]] ;# => default addl {1 {} 0} 3
+puts [addl 3 [list 1  0]] ;# => default addl {1 0} 3
 puts [addl 3 [list 1 [list 2 [list 4 5] 3] 0]] ;# => default addl {1 {2 {4 5} 3} 0} 3
 puts [addl 3 [list 1 [list 2 [list 4 [list 6 7] 5] 3] 0]] ;# => default addl {1 {2 {4 {6 7} 5} 3} 0} 3
 

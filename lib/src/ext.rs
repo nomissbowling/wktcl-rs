@@ -24,10 +24,13 @@ impl std::fmt::Debug for TclLst<'_> {
 */
       s.push(self.0.as_str_care_list(self.1, k).map_or_else(
         |e| format!("{{{}}}", e), // not suppress failure
-        // output list in list as {string} *not care deep nesting list*
-        |(s, f)| if f { format!("{{{}}}", s) } else { format!("{{{}}}", s) }));
+        |(s, f)| {
+          // output list in list as {string} *not care deep nesting list*
+          let (i, o) = if f && s.len() > 0 {("{", "}")} else {("[list ", "]")};
+          format!("{}{}{}", i, s, o)
+        }));
     });
-    write!(f, "{{{}}}", s.join(" ")) // "[list {}]"
+    write!(f, "[list {}]", s.join(" "))
   }
 }
 
@@ -38,11 +41,14 @@ impl std::fmt::Display for TclLst<'_> {
     (0..self.0.len()).into_iter().for_each(|k| {
       s.push(self.0.as_str_care_list(self.1, k).map_or_else(
         |e| format!("{{{}}}", e), // not suppress failure
-        // output list in list as {string} *not care deep nesting list*
-        |(s, f)| if f { format!("{}", s) } else { format!("{{{}}}", s) }));
+        |(s, f)| {
+          // output list in list as {string} *not care deep nesting list*
+          let (i, o) = if f && s.len() > 0 {("", "")} else {("{", "}")};
+          format!("{}{}{}", i, s, o)
+        }));
 //        |(s, _f)| s.to_string())); // output list in list as flatten
     });
-    write!(f, "{{{}}}", s.join(" ")) // "[list {}]"
+    write!(f, "{{{}}}", s.join(" "))
   }
 }
 
