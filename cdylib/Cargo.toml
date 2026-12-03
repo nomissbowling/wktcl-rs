@@ -22,10 +22,10 @@ ureq = { version = "=3.5.2" } # "2"
 
 [lib]
 name = "wk_tcl"
-crate-type = ["cdylib", "rlib"]
+crate-type = ["cdylib"]
 
 [dependencies]
-wktcl = { path = "../lib", version = "=0.0.15" }
+wktcl = { path = "../lib", version = "=0.0.16" }
 asciiz = { version = "=0.1.4" }
 utl = { version = "=0.0.2" }
 

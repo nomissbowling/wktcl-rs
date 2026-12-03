@@ -24,8 +24,12 @@ Build
 - cargo test --package wk_tcl --release -- --show-output
 - cargo build --package wk_tcl --release
 
-### bin (wk_tcl_test)
-- cargo run --package wk_tcl --bin wk_tcl_test --release
+### bin (wktcl_test)
+
+- cargo test --package wktcl --bin wktcl_test --release -- --nocapture
+- cargo test --package wktcl --bin wktcl_test --release -- --show-output
+- cargo run --package wktcl --bin wktcl_test --release
+- cargo build --package wktcl --bin wktcl_test --release
 
 ### build all
 - cargo build --release
