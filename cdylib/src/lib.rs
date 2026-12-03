@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.11")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.12")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -64,7 +64,7 @@ command_result!(interp, 1, objc, objv, wna, {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
   }
-  let args = std::slice::from_raw_parts(objv, objc as usize);
+  let args: &[*mut Tcl_Obj] = TclArgs::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 1)? as i64;
   let b = args.as_i64_or_default(interp, 2, 1)?;
   let s = args.as_str_or_default(3, "default iadd")?;
@@ -84,7 +84,7 @@ command_result!(interp, 1, objc, objv, wna, {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
   }
-  let args = std::slice::from_raw_parts(objv, objc as usize);
+  let args: &[*mut Tcl_Obj] = TclArgs::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
   let b = args.as_i64_or_default(interp, 2, 0)?;
   let s = args.as_str_or_default(3, "default oadd")?;
@@ -104,7 +104,7 @@ command_result!(interp, 1, objc, objv, wna, {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
   }
-  let args = std::slice::from_raw_parts(objv, objc as usize);
+  let args: &[*mut Tcl_Obj] = TclArgs::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
 //  let l = args.as_list_or_default_str(interp, 2, "1 [list 2 3] 0")?; // BUG
 //  let l = args.as_list_or_default_str(interp, 2, "1 {[list 2 3]} 0")?;
@@ -112,7 +112,7 @@ command_result!(interp, 1, objc, objv, wna, {
 //  let l = args.as_list_or_default_list(interp, 2, l)?; // *be careful dup ref*
   let s = args.as_str_or_default(3, "default addl")?;
   // "{} {:?} {}" output all item as {item} *to surface hidden BUG*
-  // "{} {} {}" output list in list as {string} *not care deep nesting list*
+  // "{} {} {}" output list in list as {string}
   let obj = Tcl_NewStringObj(i8zp!(&format!("{} {} {}",
     s, TclLst(l, interp), a)), -1);
   Tcl_SetObjResult(interp, obj);

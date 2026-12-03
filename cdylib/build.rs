@@ -5,11 +5,13 @@ use std::env;
 
 fn main() {
   if env::var("DOCS_RS").is_ok() { return; }
+/*
   let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_or("".to_string(), |v| v);
   if manifest_dir.contains("target/package")
   || manifest_dir.contains(r"target\package") {
     return; // skip build when cargo publish or cargo package
   }
+*/
 
   println!(r"cargo:rustc-link-search=native=\ActiveTcl\lib"); // /ActiveTcl/lib
   println!("cargo:rustc-link-lib=dylib=tcl86t"); // tclstub86 tcl86
