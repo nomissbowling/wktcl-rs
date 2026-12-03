@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.13")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.14")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -16,6 +16,8 @@ pub mod tcl;
 pub use tcl::*;
 pub mod ext;
 pub use ext::*;
+
+// use utl::i8zp; // used as string in command_result! macro
 
 /// macro command_result_error!
 /// - returns c_int
