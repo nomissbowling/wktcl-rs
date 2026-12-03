@@ -3,15 +3,7 @@
 
 use crate::tcl::*;
 
-// use utl::i8zp;
-// use asciiz::u8z::U8zBuf; // use as string in i8zp! macro
-
-/// macro i8zp! unsafe
-#[macro_export]
-macro_rules! i8zp {
-  ($s: expr) => { asciiz::u8z::U8zBuf::from_u8array($s.as_bytes()).as_i8p() };
-}
-// pub use i8zp
+use utl::i8zp;
 
 use std::{result::Result, error::Error}; // str::Utf8Error
 use std::os::raw::{c_int, c_longlong}; // i32 i64

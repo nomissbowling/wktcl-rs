@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.14")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.15")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -27,7 +27,7 @@
 
 use wktcl::{*, core::*};
 
-// use utl::i8zp;
+use utl::i8zp;
 
 use std::{result::Result, error::Error};
 use std::os::raw::{c_void, c_int};
