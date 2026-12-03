@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.12")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.13")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -36,7 +36,7 @@ use std::ptr::null_mut; // {null_mut, null};
 /// hello
 #[unsafe(no_mangle)]
 unsafe extern "C" fn hello(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  objc: c_int, objv: *const TclObjMut) -> c_int {
   let wna = "(no parameter)";
 command_result_error!({
   if objc > 1 {
@@ -57,14 +57,14 @@ command_result_error!({
 /// iadd
 #[unsafe(no_mangle)]
 unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  objc: c_int, objv: *const TclObjMut) -> c_int {
   let wna = "i32 i64 s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
   }
-  let args: &[*mut Tcl_Obj] = TclArgs::as_slice(objc, objv);
+  let args: &TclList = TclArgs::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 1)? as i64;
   let b = args.as_i64_or_default(interp, 2, 1)?;
   let s = args.as_str_or_default(3, "default iadd")?;
@@ -77,14 +77,14 @@ command_result!(interp, 1, objc, objv, wna, {
 /// oadd
 #[unsafe(no_mangle)]
 unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  objc: c_int, objv: *const TclObjMut) -> c_int {
   let wna = "i32 i64 s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
   }
-  let args: &[*mut Tcl_Obj] = TclArgs::as_slice(objc, objv);
+  let args: &TclList = TclArgs::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
   let b = args.as_i64_or_default(interp, 2, 0)?;
   let s = args.as_str_or_default(3, "default oadd")?;
@@ -97,14 +97,14 @@ command_result!(interp, 1, objc, objv, wna, {
 /// addl
 #[unsafe(no_mangle)]
 unsafe extern "C" fn addl(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const *mut Tcl_Obj) -> c_int {
+  objc: c_int, objv: *const TclObjMut) -> c_int {
   let wna = "i32 {i64 i64 i64} s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
     Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
     return Ok(TCL_ERROR);
   }
-  let args: &[*mut Tcl_Obj] = TclArgs::as_slice(objc, objv);
+  let args: &TclList = TclArgs::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
 //  let l = args.as_list_or_default_str(interp, 2, "1 [list 2 3] 0")?; // BUG
 //  let l = args.as_list_or_default_str(interp, 2, "1 {[list 2 3]} 0")?;

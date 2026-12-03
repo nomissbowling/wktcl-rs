@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.12")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.13")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -36,7 +36,7 @@ unsafe {$bdy}
 /// - $interp: *mut Tcl_Interp
 /// - $n: c_int (number of objv to display prefix Tcl_WrongNumArgs)
 /// - $objc: c_int (number of all objv)
-/// - $objv: *const *mut Tcl_Obj
+/// - $objv: *const TclObjMut
 /// - $wna: wrong num args: &str
 /// - $bdy: block returns Result&lt;c_int, Box&lt;dyn Error&gt;&gt;
 #[macro_export]
