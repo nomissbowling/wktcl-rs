@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.18")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.19")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -34,7 +34,7 @@ pub use ext::*;
 macro_rules! command_result_error {
   ($bdy: block, $err: expr) => {
     (move || -> Result<c_int, Box<dyn Error>> {
-unsafe {$bdy}
+$bdy
     })().map_or_else($err, |r| r)
   };
 }
@@ -43,7 +43,7 @@ unsafe {$bdy}
 /// macro command_result!
 /// - returns c_int
 /// - $interp: *mut Tcl_Interp
-/// - $n: c_int (number of objv to display prefix Tcl_WrongNumArgs)
+/// - $n: c_int (number of objv to display prefix interp.wrong_num_args)
 /// - $objc: c_int (number of all objv)
 /// - $objv: *const TclObjMut
 /// - $wna: wrong num args: &str
@@ -53,10 +53,11 @@ macro_rules! command_result {
   ($interp: expr, $n: expr, $objc: expr, $objv: expr, $wna: expr,
     $bdy: block) => {
     command_result_error!($bdy, |e| {
-unsafe {
-      Tcl_WrongNumArgs($interp, $n, $objv, i8zp!(&format!("{}: {}", e, $wna)));
+      let s = format!("{}: {}", e, $wna);
+      $interp.wrong_num_args($n, $objv, &s).map_or_else(|err| {
+        let _ = $interp.wrong_num_args(0, $objv, &s); // retry suppress failure
+      }, |r| r);
       TCL_ERROR
-}
     })
   };
 }

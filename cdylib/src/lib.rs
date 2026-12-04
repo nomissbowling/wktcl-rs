@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.18")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.19")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -41,11 +41,10 @@ unsafe extern "C" fn hello(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   let wna = "(no parameter)";
 command_result_error!({
   if objc > 1 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let obj = Tcl_NewStringObj(i8zp!("Hello Rust"), -1);
-  Tcl_SetObjResult(interp, obj);
+  interp.set_result_str("Hello Rust")?;
 //  common_path_log(LOGFILE, "hello", true);
 //  return Err("test error".into());
   Ok(TCL_OK)
@@ -62,15 +61,14 @@ unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   let wna = "i32 i64 s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args: &TclList = TclArgs::as_slice(objc, objv);
+  let args = TclList::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 1)? as i64;
   let b = args.as_i64_or_default(interp, 2, 1)?;
   let s = args.as_str_or_default(3, "default iadd")?;
-  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
-  Tcl_SetObjResult(interp, obj);
+  interp.set_result_str(&format!("Hello, {}: {} !", s, a + b))?;
   Ok(TCL_OK)
 })
 }
@@ -82,15 +80,14 @@ unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   let wna = "i32 i64 s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args: &TclList = TclArgs::as_slice(objc, objv);
+  let args = TclList::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
   let b = args.as_i64_or_default(interp, 2, 0)?;
   let s = args.as_str_or_default(3, "default oadd")?;
-  let obj = Tcl_NewStringObj(i8zp!(&format!("Hello, {}: {} !", s, a + b)), -1);
-  Tcl_SetObjResult(interp, obj);
+  interp.set_result_str(&format!("Hello, {}: {} !", s, a + b))?;
   Ok(TCL_OK)
 })
 }
@@ -102,10 +99,10 @@ unsafe extern "C" fn addl(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   let wna = "i32 {i64 i64 i64} s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
-    Tcl_WrongNumArgs(interp, 1, objv, i8zp!(wna));
+    interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args: &TclList = TclArgs::as_slice(objc, objv);
+  let args = TclList::as_slice(objc, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
 //  let l = args.as_list_or_default_str(interp, 2, "1 [list 2 3] 0")?; // BUG
 //  let l = args.as_list_or_default_str(interp, 2, "1 {[list 2 3]} 0")?;
@@ -114,9 +111,7 @@ command_result!(interp, 1, objc, objv, wna, {
   let s = args.as_str_or_default(3, "default addl")?;
   // "{} {:?} {}" output all item as {item} *to surface hidden BUG*
   // "{} {} {}" output list in list as {string}
-  let obj = Tcl_NewStringObj(i8zp!(&format!("{} {} {}",
-    s, TclLst(l, interp), a)), -1);
-  Tcl_SetObjResult(interp, obj);
+  interp.set_result_str(&format!("{} {} {}", s, TclLst(l, interp), a))?;
   Ok(TCL_OK)
 })
 }

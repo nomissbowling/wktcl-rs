@@ -3,10 +3,10 @@
 
 use crate::{tcl::*, ext::*};
 
-// use utl::i8zp;
+use utl::i8zp;
 
 use std::{result::Result, error::Error};
-// use std::os::raw::{c_int, c_longlong}; // i32 i64
+use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
 // use std::ptr::null_mut; // {null_mut, null};
 
 /// TclI: alias of *mut Tcl_Interp
@@ -20,6 +20,20 @@ pub trait TclInterp {
   fn create() -> Result<Self, Box<dyn Error>> where Self: Sized;
   /// init
   fn init(self) -> Result<Self, Box<dyn Error>> where Self: Sized;
+
+  /// wrong_num_args
+  fn wrong_num_args(self, objc: c_int, objv: *const TclObjMut, wna: &str) ->
+    Result<(), Box<dyn Error>>;
+
+  /// set_result_obj
+  fn set_result_obj(self, o: TclObjMut) ->
+    Result<(), Box<dyn Error>>;
+  /// set_result_list
+  fn set_result_list(self, lst: &TclList) ->
+    Result<(), Box<dyn Error>>;
+  /// set_result_str
+  fn set_result_str(self, s: &str) ->
+    Result<(), Box<dyn Error>>;
 
   /// eval_to_obj
   fn eval_to_obj(self, s: &str) ->
@@ -56,6 +70,42 @@ unsafe {
     if Tcl_Init(self) != TCL_OK { Err("can not init Interpreter".into()) }
     else { Ok(self) }
 }
+  }
+
+  /// wrong_num_args
+  fn wrong_num_args(self, objc: c_int, objv: *const TclObjMut, wna: &str) ->
+    Result<(), Box<dyn Error>> {
+    if objv.is_null() { Err("null pointer".into()) }
+    else {
+unsafe {
+      Tcl_WrongNumArgs(self, objc, objv, i8zp!(wna));
+}
+      Ok(())
+    }
+  }
+
+  /// set_result_obj
+  fn set_result_obj(self, o: TclObjMut) ->
+    Result<(), Box<dyn Error>> {
+    if o.is_null() { Err("null pointer".into()) }
+    else {
+unsafe {
+      Tcl_SetObjResult(self, o);
+}
+      Ok(())
+    }
+  }
+
+  /// set_result_list
+  fn set_result_list(self, lst: &TclList) ->
+    Result<(), Box<dyn Error>> {
+    self.set_result_str(&lst.to_string_list(self))
+  }
+
+  /// set_result_str
+  fn set_result_str(self, s: &str) ->
+    Result<(), Box<dyn Error>> {
+    self.set_result_obj(TclObjMut::from_str(s)?)
   }
 
   /// eval_to_obj
