@@ -1,8 +1,9 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.16")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.17")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
 //!
+//! # build cdylib
 //! - cargo test --package wk_tcl --release -- --nocapture
 //! - cargo test --package wk_tcl --release -- --show-output
 //! - cargo build --package wk_tcl --release

@@ -1,0 +1,159 @@
+//! obj
+//!
+
+use crate::{tcl::*, ext::*};
+
+use utl::i8zp;
+
+use std::{result::Result, error::Error}; // str::Utf8Error
+use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
+use std::ptr::null_mut; // {null_mut, null};
+
+/// TclObjMut: alias of *mut Tcl_Obj
+pub type TclObjMut = *mut Tcl_Obj;
+
+/// TclStr: wrapper struct for TclObjMut without Tcl_Interp
+pub struct TclStr<'a>(pub &'a TclObjMut);
+
+/// impl Debug for TclStr
+impl std::fmt::Debug for TclStr<'_> {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    write!(f, "{{{}}}", self.to_string())
+  }
+}
+
+/// impl Display for TclStr
+impl std::fmt::Display for TclStr<'_> {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    write!(f, "{}", self.0.as_str().map_or_else(
+      |e| format!("Err: {}", e), |s| s.to_string()))
+  }
+}
+
+/// impl From<TclStr> for String
+impl From<TclStr<'_>> for String {
+  fn from(s: TclStr) -> Self {
+    s.to_string()
+  }
+}
+
+/// trait TclObj
+pub trait TclObj {
+  /// as_str
+  fn as_str<'a>(self) ->
+    Result<&'a str, Box<dyn Error>>;
+
+  /// is_list
+  fn is_list(self, interp: *mut Tcl_Interp) ->
+    Result<bool, Box<dyn Error>>;
+  /// prep_list
+  fn prep_list(self, interp: *mut Tcl_Interp) ->
+    Option<(c_int, *mut TclObjMut)>;
+
+  /// from_str
+  fn from_str(s: &str) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
+  /// from_eval
+  fn from_eval(s: &str, interp: *mut Tcl_Interp) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
+  /// from_result
+  fn from_result(interp: *mut Tcl_Interp) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
+  /// from_obj
+  fn from_obj(o: TclObjMut) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
+
+  /// to_list
+  fn to_list<'a>(self, interp: *mut Tcl_Interp) ->
+    Result<&'a TclList, Box<dyn Error>>;
+}
+
+/// TclObj for TclObjMut
+impl TclObj for TclObjMut {
+  /// as_str
+  fn as_str<'a>(self) ->
+    Result<&'a str, Box<dyn Error>> {
+unsafe {
+    let mut slen: c_int = 0;
+    let s_ptr = Tcl_GetStringFromObj(self, &mut slen);
+    if slen <= 0 || s_ptr.is_null() { Ok("") }
+    else {
+      let s = std::slice::from_raw_parts(s_ptr as *const u8, slen as usize);
+      Ok(std::str::from_utf8(s)?)
+    }
+}
+  }
+
+  /// is_list
+  fn is_list(self, interp: *mut Tcl_Interp) ->
+    Result<bool, Box<dyn Error>> {
+    Ok(if let Some((objc, objv)) = self.prep_list(interp) {
+      if objc <= 0 || objv.is_null() { true } else { objc >= 2 }
+    } else {
+      false
+    })
+  }
+
+  /// prep_list
+  fn prep_list(self, interp: *mut Tcl_Interp) ->
+    Option<(c_int, *mut TclObjMut)> {
+    if self.is_null() { Some((0, null_mut())) }
+    else {
+unsafe {
+      let mut objc: c_int = 0;
+      let mut objv: *mut TclObjMut = null_mut();
+      if Tcl_ListObjGetElements(interp, self, &mut objc, &mut objv) != TCL_OK {
+        None
+      } else {
+        Some((objc, objv))
+      }
+}
+    }
+  }
+
+  /// from_str
+  fn from_str(s: &str) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+unsafe {
+    Self::from_obj(Tcl_NewStringObj(i8zp!(s), -1))
+    // Tcl_SetObjResult(interp, Tcl_NewStringObj(i8zp!(s), -1));
+    // Self::from_result(interp)
+}
+  }
+
+  /// from_eval
+  fn from_eval(s: &str, interp: *mut Tcl_Interp) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+unsafe {
+    if Tcl_Eval(interp, i8zp!(s)) != TCL_OK { Err("invalid tcl".into()) }
+    else { Self::from_result(interp) }
+}
+  }
+
+  /// from_result
+  fn from_result(interp: *mut Tcl_Interp) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+unsafe {
+    Self::from_obj(Tcl_GetObjResult(interp))
+    // Tcl_IncrRefCount(o) Tcl_DecrRefCount(o)
+    // must keep lifetime of Tcl_GetObjResult
+    // (Tcl_Eval or Tcl_SetObjResult will destroy it)
+    // be careful to get last error
+    // should clone all items as soon as possible
+}
+  }
+
+  /// from_obj
+  fn from_obj(o: TclObjMut) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+  }
+
+  /// to_list
+  fn to_list<'a>(self, interp: *mut Tcl_Interp) ->
+    Result<&'a TclList, Box<dyn Error>> {
+    if self.is_list(interp)? { TclList::from(interp, self) }
+    else { Err("not list".into()) }
+  }
+}

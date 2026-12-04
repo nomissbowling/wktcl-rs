@@ -15,7 +15,10 @@ repository.workspace = true
 
 readme.workspace = true
 
-#build = "build.rs"
+build = "build.rs"
+
+[build-dependencies]
+ureq = { version = "=3.5.2" } # "2"
 
 [lib]
 name = "wktcl"

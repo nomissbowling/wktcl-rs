@@ -1,11 +1,18 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.16")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.17")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
 //!
+//! # build rlib
 //! - cargo test --package wktcl --release -- --nocapture
 //! - cargo test --package wktcl --release -- --show-output
 //! - cargo build --package wktcl --release
+//! - cargo build --release
+//!
+//! # build cdylib
+//! - cargo test --package wk_tcl --release -- --nocapture
+//! - cargo test --package wk_tcl --release -- --show-output
+//! - cargo build --package wk_tcl --release
 //! - cargo build --release
 //!
 

@@ -79,8 +79,8 @@ unsafe extern "C" {
   pub fn Tcl_Init(interp: *mut Tcl_Interp) -> c_int;
   /// Tcl_Eval
   pub fn Tcl_Eval(interp: *mut Tcl_Interp, script: *const c_char) -> c_int;
-  /// Tcl_GetStringResult
-  pub fn Tcl_GetStringResult(interp: *mut Tcl_Interp) -> *const c_char;
+  // Tcl_GetStringResult: must check strlen, who shall call *free proc* for it?
+  //pub fn Tcl_GetStringResult(interp: *mut Tcl_Interp) -> *const c_char;
   // Tcl_SetStringResult (not exist: must use Tcl_SetObjResult)
   //pub fn Tcl_SetStringResult(interp: *mut Tcl_Interp, s: *const c_char);
   // Tcl_SetResult (obsoleted: must use Tcl_SetObjResult)

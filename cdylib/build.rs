@@ -1,9 +1,47 @@
 /// link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll
 /// link ActiveTcl tcl86t.lib or tclstub86.lib or tcl86.lib
 
+use std::{result::Result, error::Error};
 use std::{env, path::{Path, PathBuf}};
 use std::fs;
-use std::io;
+use std::io::{copy, Read};
+
+fn pickup<P: AsRef<Path>>(u: &str, flg: bool, dst: P) ->
+  Result<String, Box<dyn Error>> {
+  let mut response = match ureq::get(u).call() {
+  Err(e) => {
+    return Err(format!("can not pickup library ({}): {}", u, e).into());
+  },
+  Ok(r) => r
+  };
+  // let mut reader = response.into_body().into_reader(); // moved
+  let mut reader = response.body_mut().as_reader(); // after look header
+  if flg {
+    let mut file = fs::File::create(dst)?; //.expect("can not create library");
+    copy(&mut reader, &mut file)?; //.expect("can not write to library");
+    Ok("".to_string())
+  } else {
+    let mut o = String::new();
+    reader.read_to_string(&mut o)?;
+    Ok(o)
+  }
+}
+
+fn pre_fetch(u: &str, b: &str, f: &str, v: &str, d: &str) -> Vec<String> {
+  let mut r = Vec::new();
+  let s = pickup(u, false, "").map_or("".to_string(), |r| r); // suppress failure
+  s.lines().for_each(|l| {
+    let a = l.split('=').collect::<Vec<_>>();
+    if a.len() > 1 {
+      let (lhs, rhs) = (a[0], a[1]);
+      if rhs.starts_with(b) && rhs.contains(f) && rhs.ends_with(v) {
+        r.push(lhs.to_string());
+      }
+    }
+  });
+  r.push(d.to_string()); // always to exist default
+  r
+}
 
 fn main() {
   if env::var("DOCS_RS").is_ok() { return; }
@@ -21,8 +59,12 @@ fn main() {
   let flg = target_env == "msvc";
   // let flg = target_os == "windows" && target_env == "msvc";
   let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
-  let local_lib_dir = Path::new(r"\ActiveTcl\lib");
+  let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
+  let lib_base = "ActiveTcl";
   let lib_name = "tcl86t";
+  let lib_ver = "8.6.14";
+  let local_lib_dir_holder = format!(r"\{}\lib", lib_base);
+  let local_lib_dir = Path::new(&local_lib_dir_holder);
   let (i, o) = if flg {("", "lib")} else {("lib", "a")};
   let lib_filename = format!("{}{}.{}", i, lib_name, o);
   let link_dir = if local_lib_dir.join(&lib_filename).exists() {
@@ -34,14 +76,14 @@ fn main() {
       let target = env::var("TARGET").expect("TARGET");
       let url = format!("https://github.com{}-{}", target, lib_filename);
 */
-      let url = format!("https://github.com/nomissbowling/wktcl-rs/raw/4c80f876efff44333d6832a194b0cacbc55ffa25/tcltk/ActiveTcl/lib/{}", lib_filename);
-      let mut response = ureq::get(&url).call().map_or_else(
-        |e| panic!("can not download library ({}): {}", url, e),
-        |r| r);
-      // let mut reader = response.into_body().into_reader(); // moved
-      let mut reader = response.body_mut().as_reader(); // after look header
-      let mut file = fs::File::create(&dst).expect("can not create library");
-      io::copy(&mut reader, &mut file).expect("can not write to library");
+      let m = "refs/heads/master";
+      let d = "refs/heads/tcltk";
+      let id = pre_fetch(
+        &format!("{}/{}/resource/{}", url_base, m, "pickup.txt"),
+        lib_base, &lib_filename, lib_ver, d);
+      let url = format!("{}/{}/tcltk/{}/lib/{}",
+        url_base, id[0], lib_base, lib_filename);
+      pickup(&url, true, &dst).expect("pickup");
     }
     out_dir.display()
   };
