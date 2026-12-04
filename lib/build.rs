@@ -76,10 +76,9 @@ fn main() {
       let target = env::var("TARGET").expect("TARGET");
       let url = format!("https://github.com{}-{}", target, lib_filename);
 */
-      let m = "refs/heads/master";
-      let d = "refs/heads/tcltk";
+      let d = "refs/heads/master";
       let id = pre_fetch(
-        &format!("{}/{}/resource/{}", url_base, m, "pickup.txt"),
+        &format!("{}/{}/resource/{}", url_base, d, "pickup.txt"),
         lib_base, &lib_filename, lib_ver, d);
       let url = format!("{}/{}/tcltk/{}/lib/{}",
         url_base, id[0], lib_base, lib_filename);
