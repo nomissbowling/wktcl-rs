@@ -1,5 +1,14 @@
-/// link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll
-/// link ActiveTcl tcl86t.lib or tclstub86.lib or tcl86.lib
+/// link tcl86t.dll (or tclstub86.dll or tcl86.dll)
+/// link tcl86t.lib or tclstub86.lib (or tcl86.lib)
+
+/// link tk86t.dll (or tkstub86.dll or tk86.dll)
+/// link tk86t.lib or tkstub86.lib (or tk86.lib)
+
+/// link zlib1.dll
+/// link pngtcl1635.lib pngtclstub1635.lib / pngtcl1635.dll in lib
+/// link tkimgpng1410.lib / tkimgpng1410.dll in lib
+/// link tifftcl397.lib tifftclstub397.lib / tifftcl397.dll in lib
+/// link tkimgtiff1410.lib / tkimgtiff1410.dll in lib
 
 use std::{result::Result, error::Error};
 use std::{env, path::{Path, PathBuf}};
@@ -61,15 +70,17 @@ fn main() {
   let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
   let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
   let lib_base = "ActiveTcl";
-  let lib_name = "tcl86t";
+  let lib_names = vec!["tcl86t", "tk86t"];
   let lib_ver = "8.6.14";
   let local_lib_dir_holder = format!(r"\{}\lib", lib_base);
   let local_lib_dir = Path::new(&local_lib_dir_holder);
   let (i, o) = if flg {("", "lib")} else {("lib", "a")};
-  let lib_filename = format!("{}{}.{}", i, lib_name, o);
+  let lib_filename = format!("{}{}.{}", i, lib_names[0], o);
   let link_dir = if local_lib_dir.join(&lib_filename).exists() {
     local_lib_dir.display() // for local real path
   } else {
+lib_names.iter().for_each(|&libn| {
+    let lib_filename = format!("{}{}.{}", i, libn, o);
     let dst = out_dir.join(&lib_filename);
     if !dst.exists() {
 /*
@@ -84,16 +95,19 @@ fn main() {
         url_base, id[0], lib_base, lib_filename);
       pickup(&url, true, &dst).expect("pickup");
     }
+});
     out_dir.display()
   };
   println!("cargo:rustc-link-search=native={}", link_dir);
-  println!("cargo:rustc-link-lib=dylib={}", lib_name); // =dylib= or =static=
+  lib_names.iter().for_each(|&libn| {
+    println!("cargo:rustc-link-lib=dylib={}", libn); // =dylib= or =static=
+  });
 /*
-  println!(r"cargo:rustc-link-search=native=\ActiveTcl\lib"); // /ActiveTcl/lib
+  println!(r"cargo:rustc-link-search=native=\tcltk86\lib"); // /tcltk86/lib
   println!("cargo:rustc-link-lib=dylib=tcl86t"); // tclstub86 tcl86
 */
 /*
-  println!(r"cargo:rustc-cdylib-link-arg=-Wl,-search, native=\ActiveTcl\lib");
+  println!(r"cargo:rustc-cdylib-link-arg=-Wl,-search, native=\tcltk86\lib");
   println!("cargo:rustc-cdylib-link-arg=-Wl,-lib, dylib=tcl86t");
 */
   println!("cargo:rerun-if-changed=build.rs");

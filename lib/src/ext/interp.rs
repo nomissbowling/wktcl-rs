@@ -62,6 +62,7 @@ unsafe {
   /// create
   fn create() -> Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
+    Tcl_FindExecutable(i8zp!("./resource")); // or . etc
     let interp = Tcl_CreateInterp();
     if interp.is_null() { Err("can not create Interpreter".into()) }
     else { Ok(interp) }
@@ -72,7 +73,10 @@ unsafe {
   fn init(self) -> Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
     if Tcl_Init(self) != TCL_OK { Err("can not init Interpreter".into()) }
-    else { Ok(self) }
+    else {
+      if Tk_Init(self) != TCL_OK { Err("can not init Tk".into()) }
+      else { Ok(self) }
+    }
 }
   }
 
