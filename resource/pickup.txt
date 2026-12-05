@@ -1,2 +1,3 @@
 4c80f876efff44333d6832a194b0cacbc55ffa25=ActiveTcl;tcl86t.lib;8.6.14
+7f9642978e87fcaf8c646e1f9fb9029d3a9967b8=ActiveTcl;tk86t.lib;8.6.14
 refs/heads/tcltk=ActiveTcl

@@ -17,9 +17,11 @@ pub trait TclInterp {
   /// delete
   fn delete(self);
   /// create
-  fn create() -> Result<Self, Box<dyn Error>> where Self: Sized;
+  fn create(p: &str) -> Result<Self, Box<dyn Error>> where Self: Sized;
   /// init
-  fn init(self) -> Result<Self, Box<dyn Error>> where Self: Sized;
+  fn init(self, tk: bool) -> Result<Self, Box<dyn Error>> where Self: Sized;
+  /// tk_mainloop
+  fn tk_mainloop(self);
 
   /// wrong_num_args
   fn wrong_num_args(self, objc: c_int, objv: *const TclObj, wna: &str) ->
@@ -60,9 +62,9 @@ unsafe {
   }
 
   /// create
-  fn create() -> Result<Self, Box<dyn Error>> where Self: Sized {
+  fn create(p: &str) -> Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
-    Tcl_FindExecutable(i8zp!("./resource")); // or . etc
+    Tcl_FindExecutable(i8zp!(p));
     let interp = Tcl_CreateInterp();
     if interp.is_null() { Err("can not create Interpreter".into()) }
     else { Ok(interp) }
@@ -70,13 +72,24 @@ unsafe {
   }
 
   /// init
-  fn init(self) -> Result<Self, Box<dyn Error>> where Self: Sized {
+  fn init(self, tk: bool) -> Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
     if Tcl_Init(self) != TCL_OK { Err("can not init Interpreter".into()) }
     else {
-      if Tk_Init(self) != TCL_OK { Err("can not init Tk".into()) }
-      else { Ok(self) }
+      if tk { // not use && operator to be safe
+        if Tk_Init(self) != TCL_OK { Err("can not init Tk".into()) }
+        else { Ok(self) }
+      } else {
+        Ok(self)
+      }
     }
+}
+  }
+
+  /// tk_mainloop
+  fn tk_mainloop(self) {
+unsafe {
+    Tk_MainLoop();
 }
   }
 

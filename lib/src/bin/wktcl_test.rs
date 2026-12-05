@@ -30,12 +30,13 @@ pub fn main() -> Result<(), Box<dyn Error>> {
 pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(tcl_test()?, ()); // same as lib
 
+  let cwd = "./resource";
 /*
-  let pre_interp = TclI::create();
+  let pre_interp = TclI::create(cwd);
   assert_eq!(pre_interp.is_err(), false);
-  let interp = pre_interp?.init()?;
+  let interp = pre_interp?.init(true)?; // with Tk
 */
-  let interp = TclI::create()?.init()?; // one step Ok
+  let interp = TclI::create(cwd)?.init(true)?; // one step Ok with Tk
 
   let set_o = "set o {Hello, Tcl}";
 /*
@@ -122,17 +123,15 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(interp.eval_to_list("puts {def}")?.to_string_list(interp), "{}");
   assert_eq!(interp.eval_to_str("puts {ghi}")?, "");
 
-  // with Tk
+  // with Tk: must call interp.init(true)? before
   let s_tk = r#"
 wm title . "Hello, Rust"
 wm geometry . 800x600+200+150
 button .btn -text {Close} -command { exit }
-pack .btn -expand 1
+pack .btn -fill both -expand 1 -padx 200 -pady 200
 "#; // dummy "#"
   assert_eq!(interp.eval_to_str(s_tk)?, "");
-unsafe {
-  assert_eq!(Tk_MainLoop(), ());
-}
+  assert_eq!(interp.tk_mainloop(), ());
 
   assert_eq!(interp.delete(), ());
   Ok(())
