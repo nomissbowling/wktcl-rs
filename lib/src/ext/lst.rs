@@ -3,14 +3,14 @@
 
 use crate::{tcl::*, ext::*};
 
-use utl::i8zp;
+// use utl::i8zp;
 
 use std::{result::Result, error::Error}; // str::Utf8Error
-use std::os::raw::{c_int, c_longlong}; // i32 i64
+use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
 // use std::ptr::null_mut; // {null_mut, null};
 
 /// TclList: alias of [*mut Tcl_Obj]
-pub type TclList = [TclObjMut];
+pub type TclList = [TclObj];
 
 /// TclLst: wrapper struct for TclList with Tcl_Interp
 pub struct TclLst<'a>(pub &'a TclList, pub *mut Tcl_Interp);
@@ -70,7 +70,7 @@ pub trait TclArgs {
     Result<&'a Self, Box<dyn Error>>;
   /// as_list_or_default_obj
   fn as_list_or_default_obj<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
-    d: TclObjMut) -> Result<&'a Self, Box<dyn Error>>;
+    d: TclObj) -> Result<&'a Self, Box<dyn Error>>;
   /// as_list_or_default_str
   fn as_list_or_default_str<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>>;
@@ -82,10 +82,10 @@ pub trait TclArgs {
     d: &'a Self) -> Result<&'a Self, Box<dyn Error>>;
 
   /// as_slice
-  fn as_slice<'a>(argc: c_int, argv: *const TclObjMut) ->
+  fn as_slice<'a>(argc: c_int, argv: *const TclObj) ->
     &'a Self;
   /// from
-  fn from<'a>(interp: *mut Tcl_Interp, lst: TclObjMut) ->
+  fn from<'a>(interp: *mut Tcl_Interp, lst: TclObj) ->
     Result<&'a Self, Box<dyn Error>>;
 }
 
@@ -94,14 +94,8 @@ impl TclArgs for TclList {
   /// as_i32
   fn as_i32(&self, interp: *mut Tcl_Interp, i: usize) ->
     Result<i32, Box<dyn Error>> {
-    let mut v: c_int = 0;
     if self.len() <= i { Err("less args".into()) }
-    else {
-unsafe {
-      if Tcl_GetIntFromObj(interp, self[i], &mut v) == TCL_OK { Ok(v as i32) }
-      else { Err("expect i32".into()) }
-}
-    }
+    else { self[i].as_i32(interp) }
   }
 
   /// as_i32_or_default
@@ -113,14 +107,8 @@ unsafe {
   /// as_i64
   fn as_i64(&self, interp: *mut Tcl_Interp, i: usize) ->
     Result<i64, Box<dyn Error>> {
-    let mut v: c_longlong = 0;
     if self.len() <= i { Err("less args".into()) }
-    else {
-unsafe {
-      if Tcl_GetWideIntFromObj(interp, self[i], &mut v) == TCL_OK { Ok(v as i64) }
-      else { Err("expect i64".into()) }
-}
-    }
+    else { self[i].as_i64(interp) }
   }
 
   /// as_i64_or_default
@@ -192,7 +180,7 @@ unsafe {
 
   /// as_list_or_default_obj
   fn as_list_or_default_obj<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
-    d: TclObjMut) -> Result<&'a Self, Box<dyn Error>> {
+    d: TclObj) -> Result<&'a Self, Box<dyn Error>> {
     if self.len() > i { self.as_list(interp, i) }
     else { Self::from(interp, d) }
   }
@@ -203,7 +191,7 @@ unsafe {
   fn as_list_or_default_str<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>> {
     if self.len() > i { self.as_list(interp, i) }
-    else { Self::from(interp, TclObjMut::from_str(d)?) }
+    else { Self::from(interp, TclObj::from_str(d)?) }
   }
 
   /// as_list_or_default_eval
@@ -213,19 +201,10 @@ unsafe {
     d: &'a str) -> Result<&'a Self, Box<dyn Error>> {
     if self.len() > i { self.as_list(interp, i) }
     else {
-unsafe {
-      if Tcl_Eval(interp, i8zp!(&format!("list {}", d))) != TCL_OK {
-        Err("invalid list".into())
-      } else {
-        let lst: TclObjMut = Tcl_GetObjResult(interp);
-        Self::from(interp, lst)
-        // Tcl_IncrRefCount(lst) Tcl_DecrRefCount(lst)
-        // must keep lifetime of Tcl_GetObjResult
-        // (Tcl_Eval or Tcl_SetObjResult will destroy it)
-        // be careful to get last error
-        // should clone all items as soon as possible
-      }
-}
+      let s = format!("list {}", d);
+//      interp.eval_to_list(&s) // borrow: ref. owned by cur. func. (temporary)
+      interp.eval_to_obj(&s)?.to_list(interp) // Ok
+//      Self::from(interp, interp.eval_to_obj(&s)?) // Ok
     }
   }
 
@@ -236,7 +215,7 @@ unsafe {
   }
 
   /// as_slice
-  fn as_slice<'a>(argc: c_int, argv: *const TclObjMut) ->
+  fn as_slice<'a>(argc: c_int, argv: *const TclObj) ->
     &'a Self {
 unsafe {
     std::slice::from_raw_parts(argv, argc as usize)
@@ -244,7 +223,7 @@ unsafe {
   }
 
   /// from
-  fn from<'a>(interp: *mut Tcl_Interp, lst: TclObjMut) ->
+  fn from<'a>(interp: *mut Tcl_Interp, lst: TclObj) ->
     Result<&'a Self, Box<dyn Error>> {
     if lst.is_null() { return Err("null pointer".into()); }
     if let Some((objc, objv)) = lst.prep_list(interp) {

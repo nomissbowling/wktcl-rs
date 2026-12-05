@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.19")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.20")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -37,7 +37,7 @@ use std::ptr::null_mut; // {null_mut, null};
 /// hello
 #[unsafe(no_mangle)]
 unsafe extern "C" fn hello(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const TclObjMut) -> c_int {
+  objc: c_int, objv: *const TclObj) -> c_int {
   let wna = "(no parameter)";
 command_result_error!({
   if objc > 1 {
@@ -57,7 +57,7 @@ command_result_error!({
 /// iadd
 #[unsafe(no_mangle)]
 unsafe extern "C" fn iadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const TclObjMut) -> c_int {
+  objc: c_int, objv: *const TclObj) -> c_int {
   let wna = "i32 i64 s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
@@ -76,7 +76,7 @@ command_result!(interp, 1, objc, objv, wna, {
 /// oadd
 #[unsafe(no_mangle)]
 unsafe extern "C" fn oadd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const TclObjMut) -> c_int {
+  objc: c_int, objv: *const TclObj) -> c_int {
   let wna = "i32 i64 s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {
@@ -95,7 +95,7 @@ command_result!(interp, 1, objc, objv, wna, {
 /// addl
 #[unsafe(no_mangle)]
 unsafe extern "C" fn addl(_client_data: *mut c_void, interp: *mut Tcl_Interp,
-  objc: c_int, objv: *const TclObjMut) -> c_int {
+  objc: c_int, objv: *const TclObj) -> c_int {
   let wna = "i32 {i64 i64 i64} s";
 command_result!(interp, 1, objc, objv, wna, {
   if objc > 4 { // || objc < 3 {

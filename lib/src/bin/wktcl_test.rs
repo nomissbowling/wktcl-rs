@@ -19,6 +19,7 @@
 use wktcl::{*, core::*};
 
 use std::{result::Result, error::Error};
+use std::ptr::null_mut; // {null_mut, null};
 
 /// main (for build bin)
 pub fn main() -> Result<(), Box<dyn Error>> {
@@ -29,30 +30,30 @@ pub fn main() -> Result<(), Box<dyn Error>> {
 pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(tcl_test()?, ()); // same as lib
 
-/**/
+/*
   let pre_interp = TclI::create();
   assert_eq!(pre_interp.is_err(), false);
   let interp = pre_interp?.init()?;
-/**/
-//  let interp = TclI::create()?.init()?; // one step Ok
+*/
+  let interp = TclI::create()?.init()?; // one step Ok
 
   let set_o = "set o {Hello, Tcl}";
-/**/
+/*
   let o = interp.eval_to_obj(set_o);
   assert_eq!(o.is_err(), false);
   let o = o?;
-/**/
-//  let o = interp.eval_to_obj(set_o)?; // one step Ok
+*/
+  let o = interp.eval_to_obj(set_o)?; // one step Ok
   assert_eq!(o.as_str()?, "Hello, Tcl");
 
   let set_r = "list Hello, Tcl";
 //  let set_r = "set l [list {Hello,} Tcl]"; // is Ok too
-/**/
+/*
   let r = interp.eval_to_obj(set_r);
   assert_eq!(r.is_err(), false);
   let r = r?;
-/**/
-//  let r = interp.eval_to_obj(set_r)?; // one step Ok
+*/
+  let r = interp.eval_to_obj(set_r)?; // one step Ok
   assert_eq!(r.as_str()?, "Hello, Tcl");
   let l = r.to_list(interp)?;
   assert_eq!(l.as_str(0)?, "Hello,");
@@ -61,26 +62,62 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 
   let set_lst = "set lst [list Hello, Tcl]";
 //  let set_lst = "list {Hello,} Tcl"; // is Ok too
-/**/
+/*
   let lst = interp.eval_to_list(set_lst);
   assert_eq!(lst.is_err(), false);
   let lst = lst?;
-/**/
-//  let lst = interp.eval_to_list(set_lst)?; // one step Ok
+*/
+  let lst = interp.eval_to_list(set_lst)?; // one step Ok
   assert_eq!(lst.as_str(0)?, "Hello,");
   assert_eq!(lst.as_str(1)?, "Tcl");
   assert_eq!(lst.to_string_list(interp), "{Hello, Tcl}");
 
   let set_s = "set s {Hello, Tcl}";
-/**/
+/*
   let s = interp.eval_to_str(set_s);
   assert_eq!(s.is_err(), false);
   let s = s?;
-/**/
-//  let s = interp.eval_to_str(set_s)?; // one step Ok
+*/
+  let s = interp.eval_to_str(set_s)?; // one step Ok
   assert_eq!(s, "Hello, Tcl");
 
-  // eval puts always returns "" (display string to stdout)
+  // repeat get last result object
+  assert_eq!(interp.get_result_obj()?.as_str()?, "Hello, Tcl");
+  assert_eq!(TclObj::from_result(interp)?.as_str()?, "Hello, Tcl");
+
+  let s_i32 = interp.eval_to_obj("expr {65536 * 65536 - 1}")?;
+  assert_eq!(s_i32.as_i32(interp)?, (65536u64 * 65536u64 - 1) as i32);
+  let s_i64 = interp.eval_to_obj("expr {65536 * 65536}")?;
+  assert_eq!(s_i64.as_i64(interp)?, 65536i64 * 65536i64);
+
+/*
+  let s_u32 = interp.eval_to_obj("expr {65536 * 65536 - 1}")?;
+  assert_eq!(s_u32.as_u32(interp)?, (65536u64 * 65536u64 - 1) as u32);
+  let s_u64 = interp.eval_to_obj("expr {65536 * 65536}")?; // God knows
+  assert_eq!(s_u64.as_u64(interp)?, 65536u64 * 65536u64); // God knows
+*/
+
+  let s_i32_d = interp.eval_to_obj("expr {{}}")?; // empty
+  assert_eq!(s_i32_d.as_i32_or_default(interp, -99)?, -99);
+  let s_i64_d = interp.eval_to_obj("expr {{}}")?; // empty
+  assert_eq!(s_i64_d.as_i64_or_default(interp, -999)?, -999);
+
+  let s_i32_nd: TclObj = null_mut(); // force null
+  assert!(s_i32_nd.as_i32_or_default(interp, 0).is_err()); // null pointer
+  let s_i64_nd: TclObj = null_mut(); // force null
+  assert!(s_i64_nd.as_i64_or_default(interp, 0).is_err()); // null pointer
+
+  let s_i32_e = interp.eval_to_obj("expr {{}}")?; // empty
+  assert!(s_i32_e.as_i32(interp).is_err()); // expect i32
+  let s_i64_e = interp.eval_to_obj("expr {{}}")?; // empty
+  assert!(s_i64_e.as_i64(interp).is_err()); // expect i64
+
+  let s_i32_n: TclObj = null_mut(); // force null
+  assert_eq!(s_i32_n.as_i32(interp).is_err(), true); // expect i32
+  let s_i64_n: TclObj = null_mut(); // force null
+  assert_eq!(s_i64_n.as_i64(interp).is_err(), true); // expect i64
+
+  // eval puts always returns {} (display string to stdout)
   assert_eq!(interp.eval_to_obj("puts {abc}")?.as_str()?, "");
   assert_eq!(interp.eval_to_list("puts {def}")?.to_string_list(interp), "{}");
   assert_eq!(interp.eval_to_str("puts {ghi}")?, "");

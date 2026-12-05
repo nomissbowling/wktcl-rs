@@ -22,11 +22,11 @@ pub trait TclInterp {
   fn init(self) -> Result<Self, Box<dyn Error>> where Self: Sized;
 
   /// wrong_num_args
-  fn wrong_num_args(self, objc: c_int, objv: *const TclObjMut, wna: &str) ->
+  fn wrong_num_args(self, objc: c_int, objv: *const TclObj, wna: &str) ->
     Result<(), Box<dyn Error>>;
 
   /// set_result_obj
-  fn set_result_obj(self, o: TclObjMut) ->
+  fn set_result_obj(self, o: TclObj) ->
     Result<(), Box<dyn Error>>;
   /// set_result_list
   fn set_result_list(self, lst: &TclList) ->
@@ -35,9 +35,13 @@ pub trait TclInterp {
   fn set_result_str(self, s: &str) ->
     Result<(), Box<dyn Error>>;
 
+  /// get_result_obj
+  fn get_result_obj(self) ->
+    Result<TclObj, Box<dyn Error>>;
+
   /// eval_to_obj
   fn eval_to_obj(self, s: &str) ->
-    Result<TclObjMut, Box<dyn Error>>;
+    Result<TclObj, Box<dyn Error>>;
   /// eval_to_list
   fn eval_to_list<'a>(self, s: &'a str) ->
     Result<&'a TclList, Box<dyn Error>>;
@@ -73,7 +77,7 @@ unsafe {
   }
 
   /// wrong_num_args
-  fn wrong_num_args(self, objc: c_int, objv: *const TclObjMut, wna: &str) ->
+  fn wrong_num_args(self, objc: c_int, objv: *const TclObj, wna: &str) ->
     Result<(), Box<dyn Error>> {
     if objv.is_null() { Err("null pointer".into()) }
     else {
@@ -85,7 +89,7 @@ unsafe {
   }
 
   /// set_result_obj
-  fn set_result_obj(self, o: TclObjMut) ->
+  fn set_result_obj(self, o: TclObj) ->
     Result<(), Box<dyn Error>> {
     if o.is_null() { Err("null pointer".into()) }
     else {
@@ -105,13 +109,19 @@ unsafe {
   /// set_result_str
   fn set_result_str(self, s: &str) ->
     Result<(), Box<dyn Error>> {
-    self.set_result_obj(TclObjMut::from_str(s)?)
+    self.set_result_obj(TclObj::from_str(s)?)
+  }
+
+  /// get_result_obj
+  fn get_result_obj(self) ->
+    Result<TclObj, Box<dyn Error>> {
+    TclObj::from_result(self)
   }
 
   /// eval_to_obj
   fn eval_to_obj(self, s: &str) ->
-    Result<TclObjMut, Box<dyn Error>> {
-    TclObjMut::from_eval(s, self)
+    Result<TclObj, Box<dyn Error>> {
+    TclObj::from_eval(s, self)
   }
 
   /// eval_to_list

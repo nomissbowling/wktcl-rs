@@ -6,14 +6,14 @@ use crate::{tcl::*, ext::*};
 use utl::i8zp;
 
 use std::{result::Result, error::Error}; // str::Utf8Error
-use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
+use std::os::raw::{c_int, c_longlong}; // i32 i64
 use std::ptr::null_mut; // {null_mut, null};
 
-/// TclObjMut: alias of *mut Tcl_Obj
-pub type TclObjMut = *mut Tcl_Obj;
+/// TclObj: alias of *mut Tcl_Obj
+pub type TclObj = *mut Tcl_Obj;
 
-/// TclStr: wrapper struct for TclObjMut without Tcl_Interp
-pub struct TclStr<'a>(pub &'a TclObjMut);
+/// TclStr: wrapper struct for TclObj without Tcl_Interp
+pub struct TclStr<'a>(pub &'a TclObj);
 
 /// impl Debug for TclStr
 impl std::fmt::Debug for TclStr<'_> {
@@ -37,8 +37,21 @@ impl From<TclStr<'_>> for String {
   }
 }
 
-/// trait TclObj
-pub trait TclObj {
+/// trait TclO
+pub trait TclO {
+  /// as_i32
+  fn as_i32(self, interp: *mut Tcl_Interp) ->
+    Result<i32, Box<dyn Error>>;
+  /// as_i32_or_default
+  fn as_i32_or_default(self, interp: *mut Tcl_Interp, d: i32) ->
+    Result<i32, Box<dyn Error>>;
+  /// as_i64
+  fn as_i64(self, interp: *mut Tcl_Interp) ->
+    Result<i64, Box<dyn Error>>;
+  /// as_i64_or_default
+  fn as_i64_or_default(self, interp: *mut Tcl_Interp, d: i64) ->
+    Result<i64, Box<dyn Error>>;
+
   /// as_str
   fn as_str<'a>(self) ->
     Result<&'a str, Box<dyn Error>>;
@@ -48,7 +61,7 @@ pub trait TclObj {
     Result<bool, Box<dyn Error>>;
   /// prep_list
   fn prep_list(self, interp: *mut Tcl_Interp) ->
-    Option<(c_int, *mut TclObjMut)>;
+    Option<(c_int, *mut TclObj)>;
 
   /// from_str
   fn from_str(s: &str) ->
@@ -60,7 +73,7 @@ pub trait TclObj {
   fn from_result(interp: *mut Tcl_Interp) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
   /// from_obj
-  fn from_obj(o: TclObjMut) ->
+  fn from_obj(o: TclObj) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
 
   /// to_list
@@ -68,11 +81,46 @@ pub trait TclObj {
     Result<&'a TclList, Box<dyn Error>>;
 }
 
-/// TclObj for TclObjMut
-impl TclObj for TclObjMut {
+/// TclO for TclObj
+impl TclO for TclObj {
+  /// as_i32
+  fn as_i32(self, interp: *mut Tcl_Interp) ->
+    Result<i32, Box<dyn Error>> {
+unsafe {
+    let mut v: c_int = 0;
+    if !self.is_null()
+    && Tcl_GetIntFromObj(interp, self, &mut v) == TCL_OK { Ok(v as i32) }
+    else { Err("expect i32".into()) }
+}
+  }
+
+  /// as_i32_or_default
+  fn as_i32_or_default(self, interp: *mut Tcl_Interp, d: i32) ->
+    Result<i32, Box<dyn Error>> {
+    if self.as_str()? == "" { Ok(d) } else { self.as_i32(interp) }
+  }
+
+  /// as_i64
+  fn as_i64(self, interp: *mut Tcl_Interp) ->
+    Result<i64, Box<dyn Error>> {
+unsafe {
+    let mut v: c_longlong = 0;
+    if !self.is_null()
+    && Tcl_GetWideIntFromObj(interp, self, &mut v) == TCL_OK { Ok(v as i64) }
+    else { Err("expect i64".into()) }
+}
+  }
+
+  /// as_i64_or_default
+  fn as_i64_or_default(self, interp: *mut Tcl_Interp, d: i64) ->
+    Result<i64, Box<dyn Error>> {
+    if self.as_str()? == "" { Ok(d) } else { self.as_i64(interp) }
+  }
+
   /// as_str
   fn as_str<'a>(self) ->
     Result<&'a str, Box<dyn Error>> {
+    if self.is_null() { return Err("null pointer".into()); }
 unsafe {
     let mut slen: c_int = 0;
     let s_ptr = Tcl_GetStringFromObj(self, &mut slen);
@@ -96,12 +144,12 @@ unsafe {
 
   /// prep_list
   fn prep_list(self, interp: *mut Tcl_Interp) ->
-    Option<(c_int, *mut TclObjMut)> {
+    Option<(c_int, *mut TclObj)> {
     if self.is_null() { Some((0, null_mut())) }
     else {
 unsafe {
       let mut objc: c_int = 0;
-      let mut objv: *mut TclObjMut = null_mut();
+      let mut objv: *mut TclObj = null_mut();
       if Tcl_ListObjGetElements(interp, self, &mut objc, &mut objv) != TCL_OK {
         None
       } else {
@@ -144,7 +192,7 @@ unsafe {
   }
 
   /// from_obj
-  fn from_obj(o: TclObjMut) ->
+  fn from_obj(o: TclObj) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
     if o.is_null() { Err("null pointer".into()) }
     else { Ok(o) }
