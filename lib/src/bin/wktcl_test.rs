@@ -19,11 +19,56 @@
 use wktcl::{*, core::*};
 
 use std::{result::Result, error::Error};
+use std::os::raw::{c_void, c_int};
 use std::ptr::null_mut; // {null_mut, null};
 
 /// main (for build bin)
 pub fn main() -> Result<(), Box<dyn Error>> {
   Ok(())
+}
+
+/// cmdh (see also cdylib/src/lib.rs)
+#[unsafe(no_mangle)]
+unsafe extern "C" fn cmdh(_client_data: *mut c_void, interp: *mut Tcl_Interp,
+  objc: c_int, objv: *const TclObj) -> c_int {
+  let wna = "(no parameter)";
+command_result_error!({
+  if objc > 1 {
+    interp.wrong_num_args(1, objv, wna)?;
+    return Ok(TCL_ERROR);
+  }
+  interp.set_result_str("Custom Command Rust")?;
+//  common_path_log(LOGFILE, "custom", true);
+//  return Err("test error".into());
+  Ok(TCL_OK)
+}, |_e| {
+//  common_path_log(LOGFILE, &format!("Err({}): {}", e, objc), false);
+  TCL_ERROR
+}) // fail silently (the body block shall return no Err())
+}
+
+/// cmdl (see also cdylib/src/lib.rs)
+#[unsafe(no_mangle)]
+unsafe extern "C" fn cmdl(_client_data: *mut c_void, interp: *mut Tcl_Interp,
+  objc: c_int, objv: *const TclObj) -> c_int {
+  let wna = "i32 {i64 i64 i64} s";
+command_result!(interp, 1, objc, objv, wna, {
+  if objc > 4 { // || objc < 3 {
+    interp.wrong_num_args(1, objv, wna)?;
+    return Ok(TCL_ERROR);
+  }
+  let args = TclList::as_slice(objc, objv);
+  let a = args.as_i32_or_default(interp, 1, 0)? as i64;
+//  let l = args.as_list_or_default_str(interp, 2, "1 [list 2 3] 0")?; // BUG
+//  let l = args.as_list_or_default_str(interp, 2, "1 {[list 2 3]} 0")?;
+  let l = args.as_list_or_default_eval(interp, 2, "1 [list 2 3] 0")?;
+//  let l = args.as_list_or_default_list(interp, 2, l)?; // *be careful dup ref*
+  let s = args.as_str_or_default(3, "default cmdl")?;
+  // "{} {:?} {}" output all item as {item} *to surface hidden BUG*
+  // "{} {} {}" output list in list as {string}
+  interp.set_result_str(&format!("{} {} {}", s, TclLst(l, interp), a))?;
+  Ok(TCL_OK)
+})
 }
 
 /// wktcl_test
@@ -41,6 +86,10 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
   assert_eq!(p, argv0); // compare as nativename
+
+  // add command
+  interp.create_obj_command("cmdh", cmdh, null_mut(), None); // null()
+  interp.create_obj_command("cmdl", cmdl, null_mut(), None); // null()
 
   let set_o = "set o {Hello, Tcl}";
 /*
@@ -154,8 +203,13 @@ proc ts {t} {
 
 proc btn_clicked {} {
   puts {clicked}
-  return {done}
+  global message
+  set message [cmdh]
+  .btime configure -text [cmdl 9 [list 8 [list 1 [list 4 [list] 5] 3] 6] hello]
+  return {done.}
 }
+
+set message {click first button to set message}
 
 set ef [info nameofexecutable]
 set ep [file dirname $ef]
@@ -182,7 +236,11 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
   assert_eq!(interp.get_result_obj()?.as_str()?, "");
   assert_eq!(interp.eval_to_str("file nativename $ef")?, argv0);
   assert_eq!(interp.eval_to_str("puts $cwd")?, "");
+  assert_eq!(interp.eval_to_str("puts $message")?, "");
 
+  // del command
+  interp.delete_command("cmdh");
+  interp.delete_command("cmdl");
   assert_eq!(interp.delete(), ());
   Ok(())
 }

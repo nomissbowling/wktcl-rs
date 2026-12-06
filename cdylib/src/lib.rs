@@ -28,13 +28,11 @@
 
 use wktcl::{*, core::*};
 
-use utl::i8zp;
-
 use std::{result::Result, error::Error};
 use std::os::raw::{c_void, c_int};
 use std::ptr::null_mut; // {null_mut, null};
 
-/// hello
+/// hello (see also lib/src/bin/wktcl_test.rs)
 #[unsafe(no_mangle)]
 unsafe extern "C" fn hello(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const TclObj) -> c_int {
@@ -92,7 +90,7 @@ command_result!(interp, 1, objc, objv, wna, {
 })
 }
 
-/// addl
+/// addl (see also lib/src/bin/wktcl_test.rs)
 #[unsafe(no_mangle)]
 unsafe extern "C" fn addl(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const TclObj) -> c_int {
@@ -120,12 +118,10 @@ command_result!(interp, 1, objc, objv, wna, {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   c_int {
-unsafe {
-  Tcl_CreateObjCommand(interp, i8zp!("hello"), hello, null_mut(), None); // null()
-  Tcl_CreateObjCommand(interp, i8zp!("iadd"), iadd, null_mut(), None); // null()
-  Tcl_CreateObjCommand(interp, i8zp!("oadd"), oadd, null_mut(), None); // null()
-  Tcl_CreateObjCommand(interp, i8zp!("addl"), addl, null_mut(), None); // null()
-}
+  interp.create_obj_command("hello", hello, null_mut(), None); // null()
+  interp.create_obj_command("iadd", iadd, null_mut(), None); // null()
+  interp.create_obj_command("oadd", oadd, null_mut(), None); // null()
+  interp.create_obj_command("addl", addl, null_mut(), None); // null()
 //  common_path_log(LOGFILE, "=== Wktcl_Init REACHED ===", true)
   TCL_OK
 }
@@ -143,12 +139,10 @@ pub unsafe extern "C" fn Wktcl_Unload(interp: *mut Tcl_Interp, flg: c_int) ->
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
   c_int {
-unsafe {
-  Tcl_DeleteCommand(interp, i8zp!("hello"));
-  Tcl_DeleteCommand(interp, i8zp!("iadd"));
-  Tcl_DeleteCommand(interp, i8zp!("oadd"));
-  Tcl_DeleteCommand(interp, i8zp!("addl"));
-}
+  interp.delete_command("hello");
+  interp.delete_command("iadd");
+  interp.delete_command("oadd");
+  interp.delete_command("addl");
 //  common_path_log(LOGFILE, "=== Wktcl_SafeUnload REACHED ===", false)
   TCL_OK
 }

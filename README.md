@@ -1,13 +1,76 @@
-wktcl-rs
-========
+wktcl
+=====
 
 Rust worker package for tcl/tk
+
+- [crate wk_tcl](https://crates.io/crates/wk_tcl) sample cdylib module use from tcl/tk
+- [crate wktcl](https://crates.io/crates/wktcl) tools to create cdylib module use from tcl/tk
+- [crate wktcl](https://crates.io/crates/wktcl) tools to create application use tcl/tk
+
+
+Samples
+-------
+
+- for cdylib
+
+```Rust
+// You can add your custom command created by Rust
+// see also cdylib/src/lib.rs
+```
+
+
+- for app
+
+```Rust
+use std::{result::Result, error::Error};
+
+fn main() -> Result<(), Box<dyn Error>> {
+  // see also lib/src/bin/wktcl_test.rs
+  let interp = TclI::create("")?.init(true)?; // with Tk
+  let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
+  println!("{}", p);
+/* // You can add your custom command created by Rust
+  interp.create_obj_command("cmd1", cmd1, null_mut(), None); // if need
+  interp.create_obj_command("cmd2", cmd2, null_mut(), None); // if need
+*/
+
+  let lst = interp.eval_to_list("list Hello, Tcl")?;
+  assert_eq!(lst.as_str(0)?, "Hello,");
+  assert_eq!(lst.as_str(1)?, "Tcl");
+  assert_eq!(lst.to_string_list(interp), "{Hello, Tcl}");
+
+  let s = interp.eval_to_str("set s {Hello, Tcl}")?;
+  assert_eq!(s, "Hello, Tcl");
+  assert_eq!(interp.get_result_str()?, "Hello, Tcl");
+  assert_eq!(interp.get_result_obj()?.as_str()?, "Hello, Tcl");
+  let rl = interp.get_result_list()?;
+  assert_eq!(rl.as_str(0)?, "Hello,");
+  assert_eq!(rl.as_str(1)?, "Tcl");
+  let tl = TclLst(rl, interp).to_string();
+  let sl = TclList::from(interp, TclObj::from_str("Hello, Tcl")?)?;
+  assert_eq!(tl, TclLst(sl, interp).to_string());
+  assert_eq!(TclObj::from_result(interp)?.as_str()?, "Hello, Tcl");
+
+  // with Tk: must call interp.init(true)? before
+  let s_tk = "wm title . {Hello, Rust}\nwm geometry . 800x600+200+150";
+  assert_eq!(interp.eval_to_str(s_tk)?, "");
+  assert_eq!(interp.tk_mainloop(), ());
+
+/*
+  interp.delete_command("cmd1"); // if need
+  interp.delete_command("cmd2"); // if need
+*/
+  assert_eq!(interp.delete(), ());
+  Ok(())
+}
+```
 
 
 Links
 -----
 
 - [https://crates.io/crates/wktcl](https://crates.io/crates/wktcl)
+- [https://crates.io/crates/wk_tcl](https://crates.io/crates/wk_tcl)
 - [https://github.com/nomissbowling/wktcl-rs](https://github.com/nomissbowling/wktcl-rs)
 
 

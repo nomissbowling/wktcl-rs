@@ -6,7 +6,7 @@ use crate::{tcl::*, ext::*};
 use utl::i8zp;
 
 use std::{result::Result, error::Error};
-use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
+use std::os::raw::{c_void, c_int}; // {c_void, c_int, c_longlong}; // i32 i64
 // use std::ptr::null_mut; // {null_mut, null};
 
 /// TclI: alias of *mut Tcl_Interp
@@ -14,6 +14,12 @@ pub type TclI = *mut Tcl_Interp;
 
 /// trait TclInterp
 pub trait TclInterp {
+  /// delete_command
+  fn delete_command(self, cmd: &str) -> c_int;
+  /// create_obj_command
+  fn create_obj_command(self, cmd: &str, proc: TclObjCmdProc,
+    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void;
+
   /// delete
   fn delete(self);
   /// create
@@ -60,6 +66,21 @@ pub trait TclInterp {
 
 /// TclInterp for TclI
 impl TclInterp for TclI {
+  /// delete_command
+  fn delete_command(self, cmd: &str) -> c_int {
+unsafe {
+    Tcl_DeleteCommand(self, i8zp!(cmd))
+}
+  }
+
+  /// create_obj_command
+  fn create_obj_command(self, cmd: &str, proc: TclObjCmdProc,
+    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void {
+unsafe {
+    Tcl_CreateObjCommand(self, i8zp!(cmd), proc, client_data, delete_proc)
+}
+  }
+
   /// delete
   fn delete(self) {
 unsafe {
