@@ -30,13 +30,17 @@ pub fn main() -> Result<(), Box<dyn Error>> {
 pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(tcl_test()?, ()); // same as lib
 
-  let cwd = "./resource";
+//  let argv0 = ""; // always auto set argv[0] (depends on the environment)
+  let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
 /*
-  let pre_interp = TclI::create(cwd);
+  let pre_interp = TclI::create(argv0);
   assert_eq!(pre_interp.is_err(), false);
   let interp = pre_interp?.init(true)?; // with Tk
 */
-  let interp = TclI::create(cwd)?.init(true)?; // one step Ok with Tk
+  let interp = TclI::create(argv0)?.init(true)?; // one step Ok with Tk
+
+  let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
+  assert_eq!(p, argv0); // compare as nativename
 
   let set_o = "set o {Hello, Tcl}";
 /*
@@ -84,6 +88,18 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 
   // repeat get last result object
   assert_eq!(interp.get_result_obj()?.as_str()?, "Hello, Tcl");
+  assert_eq!(TclStr(&interp.get_result_obj()?).to_string(), "Hello, Tcl");
+  let rl = interp.get_result_list()?;
+  assert_eq!(rl.as_str(0)?, "Hello,");
+  assert_eq!(rl.as_str(1)?, "Tcl");
+  assert_eq!(rl.to_string_list(interp), "{Hello, Tcl}");
+  let tl = TclLst(rl, interp).to_string();
+// reference to l or lst ware broken by eval(set_s) use just in time to success
+//  assert_eq!(tl, TclLst(l, interp).to_string()); // l: above s (broken)
+//  assert_eq!(tl, TclLst(lst, interp).to_string()); // lst: above s (broken)
+  let sl = TclList::from(interp, TclObj::from_str("Hello, Tcl")?)?;
+  assert_eq!(tl, TclLst(sl, interp).to_string());
+  assert_eq!(interp.get_result_str()?, "Hello, Tcl");
   assert_eq!(TclObj::from_result(interp)?.as_str()?, "Hello, Tcl");
 
   let s_i32 = interp.eval_to_obj("expr {65536 * 65536 - 1}")?;
@@ -127,11 +143,45 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let s_tk = r#"
 wm title . "Hello, Rust"
 wm geometry . 800x600+200+150
-button .btn -text {Close} -command { exit }
-pack .btn -fill both -expand 1 -padx 200 -pady 200
+
+proc m_time {p} {
+  return [file mtime $p]
+}
+
+proc ts {t} {
+  return [clock format $t -format {%Y-%m-%d %H:%M:%S}]
+}
+
+proc btn_clicked {} {
+  puts {clicked}
+  return {done}
+}
+
+set ef [info nameofexecutable]
+set ep [file dirname $ef]
+set cwd [file normalize [file join $ep {..} {..} {..}]]
+# lappend ::auto_path [file normalize $dirs]
+set tx "${cwd}\n${ef}\n[ts [m_time $ep]]"
+button .btime -text $tx -command { puts [btn_clicked] }
+pack .btime -fill both -expand 1 -padx 20 -pady 20
+
+button .bclose -text {Close} -command { [destroy .] }
+pack .bclose -fill both -expand 1 -padx 20 -pady 20
+
+button .bexit -text {Exit: ***not return to Tcl***} -command { exit }
+pack .bexit -fill both -expand 1 -padx 20 -pady 20
 "#; // dummy "#"
   assert_eq!(interp.eval_to_str(s_tk)?, "");
   assert_eq!(interp.tk_mainloop(), ());
+
+  // come back here successfully when toplevel window closed right way
+  // ***will not arrived here when done command exit on Tk***
+  eprintln!("{}", "Tk: done.");
+
+  // result of Tk
+  assert_eq!(interp.get_result_obj()?.as_str()?, "");
+  assert_eq!(interp.eval_to_str("file nativename $ef")?, argv0);
+  assert_eq!(interp.eval_to_str("puts $cwd")?, "");
 
   assert_eq!(interp.delete(), ());
   Ok(())

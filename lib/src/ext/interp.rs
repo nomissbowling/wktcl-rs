@@ -40,6 +40,12 @@ pub trait TclInterp {
   /// get_result_obj
   fn get_result_obj(self) ->
     Result<TclObj, Box<dyn Error>>;
+ /// get_result_list
+  fn get_result_list<'a>(self) ->
+    Result<&'a TclList, Box<dyn Error>>;
+ /// get_result_str
+  fn get_result_str<'a>(self) ->
+    Result<&'a str, Box<dyn Error>>;
 
   /// eval_to_obj
   fn eval_to_obj(self, s: &str) ->
@@ -133,6 +139,18 @@ unsafe {
   fn get_result_obj(self) ->
     Result<TclObj, Box<dyn Error>> {
     TclObj::from_result(self)
+  }
+
+ /// get_result_list
+  fn get_result_list<'a>(self) ->
+    Result<&'a TclList, Box<dyn Error>> {
+    self.get_result_obj()?.to_list(self)
+  }
+
+ /// get_result_str
+  fn get_result_str<'a>(self) ->
+    Result<&'a str, Box<dyn Error>> {
+    self.get_result_obj()?.as_str()
   }
 
   /// eval_to_obj

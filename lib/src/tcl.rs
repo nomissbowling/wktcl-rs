@@ -8,6 +8,9 @@ pub const TCL_OK: c_int = 0;
 /// TCL_ERROR
 pub const TCL_ERROR: c_int = 1;
 
+/// TclSize (name changed typedef): now only use c_int
+pub type TclSize = c_int;
+
 /// ptr for Tcl_FreeProc (name changed typedef: obsoleted with Tcl_SetResult)
 pub type TclFreeProc = unsafe extern "C" fn(p: *const c_char);
 
@@ -69,8 +72,15 @@ unsafe extern "C" {
   pub fn Tcl_ListObjGetElements(interp: *mut Tcl_Interp, listPtr: *mut Tcl_Obj,
     objcPtr: *mut c_int, objvPtr: *mut *mut *mut Tcl_Obj) -> c_int;
 
+  /// Tcl_NumUtfChars: not same as strlen, default set length=-1
+  pub fn Tcl_NumUtfChars(u8sz: *const c_char, length: c_int) -> c_int;
+  /// Tcl_GetNameOfExecutable: must check strlen, must not free it
+  ///  skip check: interp.eval_to_str("info nameofexecutable")
+  ///  or native: interp.eval_to_str("file nativename [info nameofexecutable]")
+  pub fn Tcl_GetNameOfExecutable() -> *const c_char;
   /// Tcl_FindExecutable
   pub fn Tcl_FindExecutable(argv0: *const c_char);
+
   /// Tcl_DeleteInterp
   pub fn Tcl_DeleteInterp(interp: *mut Tcl_Interp);
   /// Tcl_CreateInterp
@@ -79,7 +89,7 @@ unsafe extern "C" {
   pub fn Tcl_Init(interp: *mut Tcl_Interp) -> c_int;
   /// Tcl_Eval
   pub fn Tcl_Eval(interp: *mut Tcl_Interp, script: *const c_char) -> c_int;
-  // Tcl_GetStringResult: must check strlen, who shall call *free proc* for it?
+  // Tcl_GetStringResult: must check strlen, must not free it
   //pub fn Tcl_GetStringResult(interp: *mut Tcl_Interp) -> *const c_char;
   // Tcl_SetStringResult (not exist: must use Tcl_SetObjResult)
   //pub fn Tcl_SetStringResult(interp: *mut Tcl_Interp, s: *const c_char);
