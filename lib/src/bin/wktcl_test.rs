@@ -88,8 +88,18 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(p, argv0); // compare as nativename
 
   // add command
+/* init_stubs only for cdylib
+  if interp.init_stubs("8.6", 0) != TCL_OK {
+    return Err("no tclstub86".into());
+  }
+*/
   interp.create_obj_command("cmdh", cmdh, null_mut(), None); // null()
   interp.create_obj_command("cmdl", cmdl, null_mut(), None); // null()
+/* pkg_provide only for cdylib (see also 'package forget' in safe unload)
+  if interp.pkg_provide("wktcl", "0.0.1") != TCL_OK {
+    return Err("not pkg".into());
+  }
+*/
 
   let set_o = "set o {Hello, Tcl}";
 /*
@@ -241,6 +251,11 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
   // del command
   interp.delete_command("cmdh");
   interp.delete_command("cmdl");
+/* after unload (pkg_provide) only for cdylib
+unsafe {
+  Tcl_EvalEx(interp, i8zp!("package forget wktcl"), -1, TCL_EVAL_GLOBAL);
+}
+*/
   assert_eq!(interp.delete(), ());
   Ok(())
 }

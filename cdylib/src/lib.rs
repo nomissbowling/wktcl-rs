@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.22")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.23")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -118,10 +118,16 @@ command_result!(interp, 1, objc, objv, wna, {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   c_int {
+/*
+  if interp.init_stubs("8.6", 0) != TCL_OK { return TCL_ERROR; }
+*/
   interp.create_obj_command("hello", hello, null_mut(), None); // null()
   interp.create_obj_command("iadd", iadd, null_mut(), None); // null()
   interp.create_obj_command("oadd", oadd, null_mut(), None); // null()
   interp.create_obj_command("addl", addl, null_mut(), None); // null()
+/* (see also 'package forget' in safe unload)
+  if interp.pkg_provide("wk_tcl", "0.0.1") != TCL_OK { return TCL_ERROR; }
+*/
 //  common_path_log(LOGFILE, "=== Wktcl_Init REACHED ===", true)
   TCL_OK
 }
@@ -143,6 +149,11 @@ pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
   interp.delete_command("iadd");
   interp.delete_command("oadd");
   interp.delete_command("addl");
+/* after unload (pkg_provide)
+unsafe {
+  Tcl_EvalEx(interp, i8zp!("package forget wk_tcl"), -1, TCL_EVAL_GLOBAL);
+}
+*/
 //  common_path_log(LOGFILE, "=== Wktcl_SafeUnload REACHED ===", false)
   TCL_OK
 }

@@ -26,6 +26,10 @@ pub struct Tcl_Obj {_private: [u8; 0]}
 #[repr(C)]
 pub struct Tcl_Command {_private: [u8; 0]}
 
+/// TclCommand (name changed typedef)
+/// Token for Tcl_GetCommandInfo / Tcl_DeleteCommandFromToken
+pub type TclCommand = *mut Tcl_Command; // *mut c_void
+
 /// ptr for del command func (name changed typedef)
 pub type TclCmdDeleteProc = unsafe extern "C" fn(client_data: *mut c_void);
 
@@ -36,6 +40,23 @@ pub type TclObjCmdProc = unsafe extern "C" fn(
 
 // link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll (build.rs link .lib)
 unsafe extern "C" {
+  /// Tcl_DeleteCommand
+  pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,
+    cmd_name: *const c_char) -> c_int;
+  /// Tcl_CreateObjCommand: not return NULL
+  pub fn Tcl_CreateObjCommand(interp: *mut Tcl_Interp,
+    cmd_name: *const c_char, proc: TclObjCmdProc,
+    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->
+    TclCommand;
+/*
+  /// Tcl_InitStubs: in tclstub86
+  pub fn Tcl_InitStubs(interp: *mut Tcl_Interp,
+    version: *const c_char, exact: c_int) -> *const c_char;
+*/
+  /// Tcl_PkgProvide
+  pub fn Tcl_PkgProvide(interp: *mut Tcl_Interp,
+    pkg_name: *const c_char, version: *const c_char) -> c_int;
+
   // Tcl_DecrRefCount
   //pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
   // Tcl_IncrRefCount
@@ -46,14 +67,6 @@ unsafe extern "C" {
   pub fn Tcl_SetObjResult(interp: *mut Tcl_Interp, obj_ptr: *mut Tcl_Obj);
   /// Tcl_NewStringObj
   pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
-
-  /// Tcl_DeleteCommand
-  pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,
-    cmd_name: *const c_char) -> c_int;
-  /// Tcl_CreateObjCommand
-  pub fn Tcl_CreateObjCommand(interp: *mut Tcl_Interp,
-    cmd_name: *const c_char, proc: TclObjCmdProc, client_data: *mut c_void,
-    delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void;
 
   /// Tcl_WrongNumArgs
   pub fn Tcl_WrongNumArgs(interp: *mut Tcl_Interp,

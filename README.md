@@ -13,7 +13,7 @@ Samples
 
 - for cdylib
 
-```Rust
+```rust
 // You can add your custom command created by Rust
 // see also cdylib/src/lib.rs
 ```
@@ -21,7 +21,7 @@ Samples
 
 - for app
 
-```Rust
+```rust
 use std::{result::Result, error::Error};
 
 fn main() -> Result<(), Box<dyn Error>> {

@@ -18,7 +18,14 @@ pub trait TclInterp {
   fn delete_command(self, cmd: &str) -> c_int;
   /// create_obj_command
   fn create_obj_command(self, cmd: &str, proc: TclObjCmdProc,
-    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void;
+    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->
+    TclCommand;
+/*
+  /// init_stubs
+  fn init_stubs(self, version: &str, exact: c_int) -> c_int;
+*/
+  /// pkg_provide
+  fn pkg_provide(self, pkg: &str, version: &str) -> c_int;
 
   /// delete
   fn delete(self);
@@ -75,9 +82,30 @@ unsafe {
 
   /// create_obj_command
   fn create_obj_command(self, cmd: &str, proc: TclObjCmdProc,
-    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) -> *mut c_void {
+    client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->
+    TclCommand {
 unsafe {
     Tcl_CreateObjCommand(self, i8zp!(cmd), proc, client_data, delete_proc)
+}
+  }
+
+/*
+  /// init_stubs
+  fn init_stubs(self, version: &str, exact: c_int) -> c_int {
+unsafe {
+    if Tcl_InitStubs(self, i8zp!(version), exact).is_null() { // *const c_char
+      TCL_ERROR
+    } else {
+      TCL_OK
+    }
+}
+  }
+*/
+
+  /// pkg_provide
+  fn pkg_provide(self, pkg: &str, version: &str) -> c_int {
+unsafe {
+    Tcl_PkgProvide(self, i8zp!(pkg), i8zp!(version))
 }
   }
 
