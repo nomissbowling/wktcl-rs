@@ -8,6 +8,9 @@ pub const TCL_OK: c_int = 0;
 /// TCL_ERROR
 pub const TCL_ERROR: c_int = 1;
 
+/// TCL_EVAL_GLOBAL
+pub const TCL_EVAL_GLOBAL: c_int = 0x020000;
+
 /// TclSize (name changed typedef): now only use c_int
 pub type TclSize = c_int;
 
@@ -52,14 +55,19 @@ unsafe extern "C" {
   /// Tcl_InitStubs: in tclstub86
   pub fn Tcl_InitStubs(interp: *mut Tcl_Interp,
     version: *const c_char, exact: c_int) -> *const c_char;
+  /// Tk_InitStubs: in tkstub86
+  pub fn Tk_InitStubs(interp: *mut Tcl_Interp,
+    version: *const c_char, exact: c_int) -> *const c_char;
 */
   /// Tcl_PkgProvide
   pub fn Tcl_PkgProvide(interp: *mut Tcl_Interp,
     pkg_name: *const c_char, version: *const c_char) -> c_int;
 
-  // Tcl_DecrRefCount
+  // TclFreeObj
+  //pub fn TclFreeObj(obj_ptr: *mut Tcl_Obj) -> c_void;
+  // Tcl_DecrRefCount (c macro)
   //pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
-  // Tcl_IncrRefCount
+  // Tcl_IncrRefCount (c macro)
   //pub fn Tcl_IncrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
   /// Tcl_GetObjResult
   pub fn Tcl_GetObjResult(interp: *mut Tcl_Interp) -> *mut Tcl_Obj;
@@ -100,6 +108,9 @@ unsafe extern "C" {
   pub fn Tcl_CreateInterp() -> *mut Tcl_Interp;
   /// Tcl_Init
   pub fn Tcl_Init(interp: *mut Tcl_Interp) -> c_int;
+  /// Tcl_EvalEx
+  pub fn Tcl_EvalEx(interp: *mut Tcl_Interp, script: *const c_char,
+    num_bytes: c_int, flags: c_int) -> c_int;
   /// Tcl_Eval
   pub fn Tcl_Eval(interp: *mut Tcl_Interp, script: *const c_char) -> c_int;
   // Tcl_GetStringResult: must check strlen, must not free it

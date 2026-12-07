@@ -95,3 +95,5 @@ puts [info loaded]
 puts [info loaded {}]
 
 # }
+
+puts $custom_info ;# when load and unload success

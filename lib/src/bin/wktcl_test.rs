@@ -88,18 +88,26 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(p, argv0); // compare as nativename
 
   // add command
-/* init_stubs only for cdylib
-  if interp.init_stubs("8.6", 0) != TCL_OK {
+  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
+/* tcl_init_stubs tk_init_stubs only for cdylib
+  if interp.tcl_init_stubs(tcl_ver, 0) != TCL_OK {
     return Err("no tclstub86".into());
+  }
+  if interp.tk_init_stubs(tcl_ver, 0) != TCL_OK {
+    return Err("no tkstub86".into());
   }
 */
   interp.create_obj_command("cmdh", cmdh, null_mut(), None); // null()
   interp.create_obj_command("cmdl", cmdl, null_mut(), None); // null()
+  let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
+  let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
 /* pkg_provide only for cdylib (see also 'package forget' in safe unload)
-  if interp.pkg_provide("wktcl", "0.0.1") != TCL_OK {
+  if interp.pkg_provide(pkg, ver) != TCL_OK {
     return Err("not pkg".into());
   }
 */
+  let ci = format!("set custom_info {}:{}:{}", tcl_ver, pkg, ver);
+  interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci)?;
 
   let set_o = "set o {Hello, Tcl}";
 /*
@@ -229,7 +237,7 @@ set tx "${cwd}\n${ef}\n[ts [m_time $ep]]"
 button .btime -text $tx -command { puts [btn_clicked] }
 pack .btime -fill both -expand 1 -padx 20 -pady 20
 
-button .bclose -text {Close} -command { [destroy .] }
+button .bclose -text "${custom_info}\nClose" -command { [destroy .] }
 pack .bclose -fill both -expand 1 -padx 20 -pady 20
 
 button .bexit -text {Exit: ***not return to Tcl***} -command { exit }
@@ -252,9 +260,9 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
   interp.delete_command("cmdh");
   interp.delete_command("cmdl");
 /* after unload (pkg_provide) only for cdylib
-unsafe {
-  Tcl_EvalEx(interp, i8zp!("package forget wktcl"), -1, TCL_EVAL_GLOBAL);
-}
+  let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
+  let s = format!("package forget {}", pkg);
+  interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s);
 */
   assert_eq!(interp.delete(), ());
   Ok(())

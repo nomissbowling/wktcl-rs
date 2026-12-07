@@ -21,8 +21,10 @@ pub trait TclInterp {
     client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->
     TclCommand;
 /*
-  /// init_stubs
-  fn init_stubs(self, version: &str, exact: c_int) -> c_int;
+  /// tcl_init_stubs
+  fn tcl_init_stubs(self, version: &str, exact: c_int) -> c_int;
+  /// tk_init_stubs
+  fn tk_init_stubs(self, version: &str, exact: c_int) -> c_int;
 */
   /// pkg_provide
   fn pkg_provide(self, pkg: &str, version: &str) -> c_int;
@@ -60,6 +62,9 @@ pub trait TclInterp {
   fn get_result_str<'a>(self) ->
     Result<&'a str, Box<dyn Error>>;
 
+  /// eval_to_obj_ex
+  fn eval_to_obj_ex(self, f: c_int, s: &str) ->
+    Result<TclObj, Box<dyn Error>>;
   /// eval_to_obj
   fn eval_to_obj(self, s: &str) ->
     Result<TclObj, Box<dyn Error>>;
@@ -90,10 +95,21 @@ unsafe {
   }
 
 /*
-  /// init_stubs
-  fn init_stubs(self, version: &str, exact: c_int) -> c_int {
+  /// tcl_init_stubs
+  fn tcl_init_stubs(self, version: &str, exact: c_int) -> c_int {
 unsafe {
     if Tcl_InitStubs(self, i8zp!(version), exact).is_null() { // *const c_char
+      TCL_ERROR
+    } else {
+      TCL_OK
+    }
+}
+  }
+
+  /// tk_init_stubs
+  fn tk_init_stubs(self, version: &str, exact: c_int) -> c_int {
+unsafe {
+    if Tk_InitStubs(self, i8zp!(version), exact).is_null() { // *const c_char
       TCL_ERROR
     } else {
       TCL_OK
@@ -200,6 +216,12 @@ unsafe {
   fn get_result_str<'a>(self) ->
     Result<&'a str, Box<dyn Error>> {
     self.get_result_obj()?.as_str()
+  }
+
+  /// eval_to_obj_ex
+  fn eval_to_obj_ex(self, f: c_int, s: &str) ->
+    Result<TclObj, Box<dyn Error>> {
+    TclObj::from_eval_ex(f, s, self)
   }
 
   /// eval_to_obj

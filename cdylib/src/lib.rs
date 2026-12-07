@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.23")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.24")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -118,16 +118,22 @@ command_result!(interp, 1, objc, objv, wna, {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   c_int {
+  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
 /*
-  if interp.init_stubs("8.6", 0) != TCL_OK { return TCL_ERROR; }
+  if interp.tcl_init_stubs(tcl_ver, 0) != TCL_OK { return TCL_ERROR; }
+  if interp.tk_init_stubs(tcl_ver, 0) != TCL_OK { return TCL_ERROR; }
 */
   interp.create_obj_command("hello", hello, null_mut(), None); // null()
   interp.create_obj_command("iadd", iadd, null_mut(), None); // null()
   interp.create_obj_command("oadd", oadd, null_mut(), None); // null()
   interp.create_obj_command("addl", addl, null_mut(), None); // null()
+  let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
+  let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
 /* (see also 'package forget' in safe unload)
-  if interp.pkg_provide("wk_tcl", "0.0.1") != TCL_OK { return TCL_ERROR; }
+  if interp.pkg_provide(pkg, ver) != TCL_OK { return TCL_ERROR; }
 */
+  let ci = format!("set custom_info {}:{}:{}", tcl_ver, pkg, ver);
+  if interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci).is_err() { return TCL_ERROR; }
 //  common_path_log(LOGFILE, "=== Wktcl_Init REACHED ===", true)
   TCL_OK
 }
@@ -150,9 +156,9 @@ pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
   interp.delete_command("oadd");
   interp.delete_command("addl");
 /* after unload (pkg_provide)
-unsafe {
-  Tcl_EvalEx(interp, i8zp!("package forget wk_tcl"), -1, TCL_EVAL_GLOBAL);
-}
+  let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
+  let s = format!("package forget {}", pkg);
+  interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s);
 */
 //  common_path_log(LOGFILE, "=== Wktcl_SafeUnload REACHED ===", false)
   TCL_OK

@@ -66,6 +66,9 @@ pub trait TclO {
   /// from_str
   fn from_str(s: &str) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
+  /// from_eval_ex
+  fn from_eval_ex(f: c_int, s: &str, interp: *mut Tcl_Interp) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
   /// from_eval
   fn from_eval(s: &str, interp: *mut Tcl_Interp) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
@@ -166,6 +169,15 @@ unsafe {
     Self::from_obj(Tcl_NewStringObj(i8zp!(s), -1))
     // Tcl_SetObjResult(interp, Tcl_NewStringObj(i8zp!(s), -1));
     // Self::from_result(interp)
+}
+  }
+
+  /// from_eval_ex
+  fn from_eval_ex(f: c_int, s: &str, interp: *mut Tcl_Interp) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+unsafe {
+    if Tcl_EvalEx(interp, i8zp!(s), -1, f) != TCL_OK { Err("invalid tcl".into()) }
+    else { Self::from_result(interp) }
 }
   }
 
