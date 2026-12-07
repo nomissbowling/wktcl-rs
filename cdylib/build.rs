@@ -53,13 +53,20 @@ fn pre_fetch(u: &str, b: &str, f: &str, v: &str, d: &str) -> Vec<String> {
 }
 
 fn main() {
-  if env::var("DOCS_RS").is_ok() { return; }
+  println!("cargo:rerun-if-changed=build.rs");
+  println!("cargo:rerun-if-changed=Cargo.toml");
   let cargo_toml = fs::read_to_string("Cargo.toml").expect("Cargo.toml");
-  let custom: toml::Value = toml::from_str(&cargo_toml).expect("custom");
-  if let Some(tcl_ver) = custom.get("package").and_then(|p| p.get("metadata"))
-    .and_then(|m| m.get("custom_tcl_ver")).and_then(|v| v.as_str()) {
-    println!("cargo:rustc-env=CARGO_CUSTOM_TCL_VER={}", tcl_ver);
-  }
+  let pcargo: toml::Value = toml::from_str(&cargo_toml).expect("parse Cargo");
+  let customs = vec!["tcl_ver"];
+  customs.iter().for_each(|&k| {
+    let custom = format!("custom_{}", k);
+    let ucustom = custom.to_uppercase();
+    if let Some(v) = pcargo.get("package").and_then(|p| p.get("metadata"))
+      .and_then(|m| m.get(&custom)).and_then(|v| v.as_str()) {
+      println!("cargo:rustc-env=CARGO_{}={}", ucustom, v);
+    }
+  });
+  if env::var("DOCS_RS").is_ok() { return; }
 /*
   let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_or("".to_string(), |v| v);
   if manifest_dir.contains("target/package")
@@ -116,6 +123,4 @@ lib_names.iter().for_each(|&libn| {
   println!(r"cargo:rustc-cdylib-link-arg=-Wl,-search, native=\tcltk86\lib");
   println!("cargo:rustc-cdylib-link-arg=-Wl,-lib, dylib=tcl86t");
 */
-  println!("cargo:rerun-if-changed=build.rs");
-  println!("cargo:rerun-if-changed=Cargo.toml");
 }
