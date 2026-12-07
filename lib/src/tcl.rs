@@ -41,7 +41,9 @@ pub type TclObjCmdProc = unsafe extern "C" fn(
   client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int;
 
-// link ActiveTcl tcl86t.dll or tclstub86.dll or tcl86.dll (build.rs link .lib)
+// build.rs: append libs to linker
+//  tcl86t or tclstub86 (or tcl86)
+//  tk86t or tkstub86 (or tk86)
 unsafe extern "C" {
   /// Tcl_DeleteCommand
   pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,

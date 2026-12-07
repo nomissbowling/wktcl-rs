@@ -1,8 +1,10 @@
-/// link tcl86t.dll (or tclstub86.dll or tcl86.dll)
+/// link tcl86t.dll (or tcl86.dll)
 /// link tcl86t.lib or tclstub86.lib (or tcl86.lib)
 
-/// link tk86t.dll (or tkstub86.dll or tk86.dll)
+/// link tk86t.dll (or tk86.dll)
 /// link tk86t.lib or tkstub86.lib (or tk86.lib)
+
+/// link zlib1.dll libpng16.dll libssh2.dll libcurl.dll
 
 /// link zlib1.dll
 /// link pngtcl1635.lib pngtclstub1635.lib / pngtcl1635.dll in lib
@@ -82,7 +84,7 @@ fn main() {
   // let flg = target_os == "windows" && target_env == "msvc";
   let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
   let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
-  let lib_base = "ActiveTcl";
+  let lib_base = "tcltk86"; // "ActiveTcl";
   let lib_names = vec!["tcl86t", "tk86t"];
   let lib_ver = "8.6.14";
   let local_lib_dir_holder = format!(r"\{}\lib", lib_base);

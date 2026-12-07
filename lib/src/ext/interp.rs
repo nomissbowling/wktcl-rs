@@ -145,9 +145,14 @@ unsafe {
   /// init
   fn init(self, tk: bool) -> Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
+    // let base = "/tcltk86/lib"; // for debug
+    // let set_tcl_library = format!("set tcl_library {{{}/tcl8.6}}", base);
+    // let set_tk_library = format!("set tk_library {{{}/tk8.6}}", base);
+    // self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set tcl_library)?;
     if Tcl_Init(self) != TCL_OK { Err("can not init Interpreter".into()) }
     else {
       if tk { // not use && operator to be safe
+        // self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set tk_library")?;
         if Tk_Init(self) != TCL_OK { Err("can not init Tk".into()) }
         else { Ok(self) }
       } else {

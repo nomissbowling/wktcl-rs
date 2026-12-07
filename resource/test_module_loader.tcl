@@ -24,10 +24,10 @@ pack .b1
 button .b2 -text {unload} -command {tk_messageBox -message [unload $mod_p]}
 pack .b2
 
-# (test on ActiveTcl)
-# \activetcl\bin\wish (wish)
-# \activetcl\bin\tkcon.tcl (console)
-# \activetcl\bin\tclsh (sh)
+# (test on tcltk-8.6.14)
+# \tcltk86\bin\wish (wish)
+# \tcltk86\bin\tkcon.tkapp (console)
+# \tcltk86\bin\tclsh (sh)
 
 # console eval {
 
@@ -96,4 +96,6 @@ puts [info loaded {}]
 
 # }
 
-puts $custom_info ;# when load and unload success
+puts "CUSTOM INFO: $custom_info" ;# when load and unload success
+puts "TCL: $tcl_library"
+puts "TK: $tk_library"
