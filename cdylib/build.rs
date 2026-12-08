@@ -16,9 +16,11 @@ use std::{result::Result, error::Error};
 use std::{env, path::{Path, PathBuf}};
 use std::fs;
 use std::io::{copy, Read};
+use std::collections::HashMap;
 
-fn pickup<P: AsRef<Path>>(u: &str, flg: bool, dst: P) ->
+fn pickup<P: AsRef<Path> + std::fmt::Debug>(u: &str, flg: bool, dst: P) ->
   Result<String, Box<dyn Error>> {
+//println!("cargo::warning=pickup={} [{:?}] [{}]", flg, dst, u);
   let mut response = match ureq::get(u).call() {
   Err(e) => {
     return Err(format!("can not pickup library ({}): {}", u, e).into());
@@ -39,6 +41,7 @@ fn pickup<P: AsRef<Path>>(u: &str, flg: bool, dst: P) ->
 }
 
 fn pre_fetch(u: &str, b: &str, f: &str, v: &str, d: &str) -> Vec<String> {
+//println!("cargo:warning=fetch=[{}:{}:{}] on [{}] or [{}]", b, f, v, u, d);
   let mut r = Vec::new();
   let s = pickup(u, false, "").map_or("".to_string(), |r| r); // suppress failure
   s.lines().for_each(|l| {
@@ -46,6 +49,7 @@ fn pre_fetch(u: &str, b: &str, f: &str, v: &str, d: &str) -> Vec<String> {
     if a.len() > 1 {
       let (lhs, rhs) = (a[0], a[1]);
       if rhs.starts_with(b) && rhs.contains(f) && rhs.ends_with(v) {
+//println!("cargo::warning=id=[{}]", lhs);
         r.push(lhs.to_string());
       }
     }
@@ -57,17 +61,20 @@ fn pre_fetch(u: &str, b: &str, f: &str, v: &str, d: &str) -> Vec<String> {
 fn main() {
   println!("cargo:rerun-if-changed=build.rs");
   println!("cargo:rerun-if-changed=Cargo.toml");
+  let mut pkg_meta_env = HashMap::<String, String>::new();
   let cargo_toml = fs::read_to_string("Cargo.toml").expect("Cargo.toml");
   let pcargo: toml::Value = toml::from_str(&cargo_toml).expect("parse Cargo");
-  let customs = vec!["tcl_ver"];
+  let customs = vec!["tcl_ver", "lib_ver"];
   customs.iter().for_each(|&k| {
     let custom = format!("custom_{}", k);
     let ucustom = custom.to_uppercase();
     if let Some(v) = pcargo.get("package").and_then(|p| p.get("metadata"))
       .and_then(|m| m.get(&custom)).and_then(|v| v.as_str()) {
+      pkg_meta_env.entry(custom).or_insert(v.to_string());
       println!("cargo:rustc-env=CARGO_{}={}", ucustom, v);
     }
   });
+//pkg_meta_env.iter().for_each(|(k, v)| println!("cargo:warning={}={}", k, v));
   if env::var("DOCS_RS").is_ok() { return; }
 /*
   let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_or("".to_string(), |v| v);
@@ -84,10 +91,12 @@ fn main() {
   // let flg = target_os == "windows" && target_env == "msvc";
   let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
   let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
-  let lib_ver = "8.6.14";
+  let lib_ver = pkg_meta_env.get("custom_lib_ver").map_or("8.6.14", |v| v);
+//println!("cargo:warning=lib_ver={}", lib_ver);
   let ver_nums = lib_ver.split('.').collect::<Vec<_>>();
   let vn = format!("{}{}", ver_nums[0], ver_nums[1]);
   let lib_base = &format!("tcltk{}", vn); // "ActiveTcl";
+//println!("cargo:warning=lib_base={}", lib_base);
   println!("cargo:rustc-env=CARGO_{}={}", "CUSTOM_LIB_BASE", lib_base); // ***
   let lib_names = [("tcl", "t"), ("tk", "t")].into_iter().map(|(a, b)|
     format!("{}{}{}", a, vn, b)).collect::<Vec<_>>();
@@ -96,11 +105,13 @@ fn main() {
   let (i, o) = if flg {("", "lib")} else {("lib", "a")};
   let lib_filename = format!("{}{}.{}", i, lib_names[0], o);
   let link_dir = if local_lib_dir.join(&lib_filename).exists() {
+//println!("cargo:warning=found=[{}] in [{:?}]", lib_filename, local_lib_dir);
     local_lib_dir.display() // for local real path
   } else {
 lib_names.iter().for_each(|libn| {
     let lib_filename = format!("{}{}.{}", i, libn, o);
     let dst = out_dir.join(&lib_filename);
+//println!("cargo:warning=search=[{}] in [{:?}]", lib_filename, out_dir);
     if !dst.exists() {
 /*
       let target = env::var("TARGET").expect("TARGET");
@@ -117,8 +128,10 @@ lib_names.iter().for_each(|libn| {
 });
     out_dir.display()
   };
+//println!("cargo:warning=link_dir={}", link_dir);
   println!("cargo:rustc-link-search=native={}", link_dir);
   lib_names.iter().for_each(|libn| {
+//println!("cargo:warning=libn={}", libn);
     println!("cargo:rustc-link-lib=dylib={}", libn); // =dylib= or =static=
   });
 /*
