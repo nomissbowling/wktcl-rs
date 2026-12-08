@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.27")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.28")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -120,8 +120,14 @@ pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   c_int {
   let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
 /*
-  if interp.tcl_init_stubs(tcl_ver, 0) != TCL_OK { return TCL_ERROR; }
-  if interp.tk_init_stubs(tcl_ver, 0) != TCL_OK { return TCL_ERROR; }
+  if let Err(e) = interp.tcl_init_stubs(tcl_ver, 0) {
+    eprintln!("tcl init stubs: {}", e);
+    return TCL_ERROR;
+  }
+  if let Err(e) = interp.tk_init_stubs(tcl_ver, 0) {
+    eprintln!("tk init stubs: {}", e);
+    return TCL_ERROR;
+  }
 */
   interp.create_obj_command("hello", hello, null_mut(), None); // null()
   interp.create_obj_command("iadd", iadd, null_mut(), None); // null()
@@ -130,10 +136,17 @@ pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
 /* (see also 'package forget' in safe unload)
-  if interp.pkg_provide(pkg, ver) != TCL_OK { return TCL_ERROR; }
+  if let Err(e) = interp.pkg_provide(pkg, ver) {
+    eprintln!("pkg provide: {}", e);
+    return TCL_ERROR;
+  }
 */
-  let ci = format!("set custom_info {}:{}:{}", tcl_ver, pkg, ver);
-  if interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci).is_err() { return TCL_ERROR; }
+  let ci = format!(r#"set custom_info "$tcl_library\n$tk_library\n{}:{}:{}""#,
+    tcl_ver, pkg, ver);
+  if let Err(e) = interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci) {
+    eprintln!("set custom_info: {}", e);
+    return TCL_ERROR;
+  }
 //  common_path_log(LOGFILE, "=== Wktcl_Init REACHED ===", true)
   TCL_OK
 }
@@ -158,7 +171,10 @@ pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
 /* after unload (pkg_provide)
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let s = format!("package forget {}", pkg);
-  interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s);
+  if Err(e) = interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s) {
+    eprintln!("package forget: {}", e);
+    return TCL_ERROR;
+  }
 */
 //  common_path_log(LOGFILE, "=== Wktcl_SafeUnload REACHED ===", false)
   TCL_OK

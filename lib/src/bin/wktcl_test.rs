@@ -97,21 +97,15 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 
   // add command
 /* tcl_init_stubs tk_init_stubs only for cdylib
-  if interp.tcl_init_stubs(tcl_ver, 0) != TCL_OK {
-    return Err("no tclstub86".into());
-  }
-  if interp.tk_init_stubs(tcl_ver, 0) != TCL_OK {
-    return Err("no tkstub86".into());
-  }
+  interp.tcl_init_stubs(tcl_ver, 0)?;
+  interp.tk_init_stubs(tcl_ver, 0)?;
 */
   interp.create_obj_command("cmdh", cmdh, null_mut(), None); // null()
   interp.create_obj_command("cmdl", cmdl, null_mut(), None); // null()
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
 /* pkg_provide only for cdylib (see also 'package forget' in safe unload)
-  if interp.pkg_provide(pkg, ver) != TCL_OK {
-    return Err("not pkg".into());
-  }
+  interp.pkg_provide(pkg, ver)?;
 */
   let ci = format!(r#"set custom_info "$tcl_library\n$tk_library\n{}:{}:{}""#,
     tcl_ver, pkg, ver);
@@ -270,7 +264,7 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
 /* after unload (pkg_provide) only for cdylib
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let s = format!("package forget {}", pkg);
-  interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s);
+  interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s)?;
 */
   assert_eq!(interp.delete(), ());
   Ok(())

@@ -16,18 +16,21 @@ pub type TclI = *mut Tcl_Interp;
 pub trait TclInterp {
   /// delete_command
   fn delete_command(self, cmd: &str) -> c_int;
-  /// create_obj_command
+  /// create_obj_command (returns not null in most cases)
   fn create_obj_command(self, cmd: &str, proc: TclObjCmdProc,
     client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->
     TclCommand;
 /*
   /// tcl_init_stubs
-  fn tcl_init_stubs(self, version: &str, exact: c_int) -> c_int;
+  fn tcl_init_stubs(self, version: &str, exact: c_int) ->
+    Result<(), Box<dyn Error>>;
   /// tk_init_stubs
-  fn tk_init_stubs(self, version: &str, exact: c_int) -> c_int;
+  fn tk_init_stubs(self, version: &str, exact: c_int) ->
+    Result<(), Box<dyn Error>>;
 */
   /// pkg_provide
-  fn pkg_provide(self, pkg: &str, version: &str) -> c_int;
+  fn pkg_provide(self, pkg: &str, version: &str) ->
+    Result<(), Box<dyn Error>>;
 
   /// delete
   fn delete(self);
@@ -87,7 +90,7 @@ unsafe {
 }
   }
 
-  /// create_obj_command
+  /// create_obj_command (returns not null in most cases)
   fn create_obj_command(self, cmd: &str, proc: TclObjCmdProc,
     client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->
     TclCommand {
@@ -98,32 +101,39 @@ unsafe {
 
 /*
   /// tcl_init_stubs
-  fn tcl_init_stubs(self, version: &str, exact: c_int) -> c_int {
+  fn tcl_init_stubs(self, version: &str, exact: c_int) ->
+    Result<(), Box<dyn Error>> {
 unsafe {
     if Tcl_InitStubs(self, i8zp!(version), exact).is_null() { // *const c_char
-      TCL_ERROR
+      Err(self.get_result_str()?.into())
     } else {
-      TCL_OK
+      Ok(())
     }
 }
   }
 
   /// tk_init_stubs
-  fn tk_init_stubs(self, version: &str, exact: c_int) -> c_int {
+  fn tk_init_stubs(self, version: &str, exact: c_int) ->
+    Result<(), Box<dyn Error>> {
 unsafe {
     if Tk_InitStubs(self, i8zp!(version), exact).is_null() { // *const c_char
-      TCL_ERROR
+      Err(self.get_result_str()?.into())
     } else {
-      TCL_OK
+      Ok(())
     }
 }
   }
 */
 
   /// pkg_provide
-  fn pkg_provide(self, pkg: &str, version: &str) -> c_int {
+  fn pkg_provide(self, pkg: &str, version: &str) ->
+    Result<(), Box<dyn Error>> {
 unsafe {
-    Tcl_PkgProvide(self, i8zp!(pkg), i8zp!(version))
+    if Tcl_PkgProvide(self, i8zp!(pkg), i8zp!(version)) != TCL_OK {
+      Err(self.get_result_str()?.into())
+    } else {
+      Ok(())
+    }
 }
   }
 

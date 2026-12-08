@@ -48,7 +48,7 @@ unsafe extern "C" {
   /// Tcl_DeleteCommand
   pub fn Tcl_DeleteCommand(interp: *mut Tcl_Interp,
     cmd_name: *const c_char) -> c_int;
-  /// Tcl_CreateObjCommand: not return NULL
+  /// Tcl_CreateObjCommand (return not NULL in most cases)
   pub fn Tcl_CreateObjCommand(interp: *mut Tcl_Interp,
     cmd_name: *const c_char, proc: TclObjCmdProc,
     client_data: *mut c_void, delete_proc: Option<TclCmdDeleteProc>) ->

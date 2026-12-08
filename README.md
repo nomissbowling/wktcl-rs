@@ -26,7 +26,15 @@ use std::{result::Result, error::Error};
 
 fn main() -> Result<(), Box<dyn Error>> {
   // see also lib/src/bin/wktcl_test.rs
-  let interp = TclI::create("")?.init(true)?; // with Tk
+  let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
+/* // to use fixed version and tcl_library path
+  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
+  let lib_base: &str = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
+  let vp = &Some((tcl_ver, lib_base));
+  // *must set same vp to init when set vp to create*
+  let interp = TclI::create(argv0, vp)?.init(true, vp)?; // with Tk set vp
+*/
+  let interp = TclI::create(argv0, &None)?.init(true, &None)?; // with Tk
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
   println!("{}", p);
 /* // You can add your custom command created by Rust
@@ -72,6 +80,16 @@ Links
 - [https://crates.io/crates/wktcl](https://crates.io/crates/wktcl)
 - [https://crates.io/crates/wk_tcl](https://crates.io/crates/wk_tcl)
 - [https://github.com/nomissbowling/wktcl-rs](https://github.com/nomissbowling/wktcl-rs)
+
+
+Requirements
+------------
+
+now check with tcl/tk 8.6.14
+(edit Cargo.toml and build.rs of both wktcl and wk_tcl when use other version)
+
+- [tcl/tk](https://www.tcl-lang.org/)
+- optional: [Magicsplat binaries for windows](https://www.magicsplat.com/)
 
 
 Build
