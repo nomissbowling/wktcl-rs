@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.29")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.30")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -135,7 +135,7 @@ pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   interp.create_obj_command("addl", addl, null_mut(), None); // null()
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
-/* (see also 'package forget' in safe unload)
+/* // (see also 'package forget' in safe unload)
   if let Err(e) = interp.pkg_provide(pkg, ver) {
     eprintln!("pkg provide: {}", e);
     return TCL_ERROR;
@@ -168,10 +168,10 @@ pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
   interp.delete_command("iadd");
   interp.delete_command("oadd");
   interp.delete_command("addl");
-/* after unload (pkg_provide)
+/* // after unload (pkg_provide)
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let s = format!("package forget {}", pkg);
-  if Err(e) = interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s) {
+  if let Err(e) = interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s) {
     eprintln!("package forget: {}", e);
     return TCL_ERROR;
   }

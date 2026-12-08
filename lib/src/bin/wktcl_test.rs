@@ -96,7 +96,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(p, argv0); // compare as nativename
 
   // add command
-/* tcl_init_stubs tk_init_stubs only for cdylib
+/* // tcl_init_stubs tk_init_stubs only for cdylib
   interp.tcl_init_stubs(tcl_ver, 0)?;
   interp.tk_init_stubs(tcl_ver, 0)?;
 */
@@ -104,7 +104,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   interp.create_obj_command("cmdl", cmdl, null_mut(), None); // null()
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
-/* pkg_provide only for cdylib (see also 'package forget' in safe unload)
+/* // pkg_provide only for cdylib (see also 'package forget' in safe unload)
   interp.pkg_provide(pkg, ver)?;
 */
   let ci = format!(r#"set custom_info "$tcl_library\n$tk_library\n{}:{}:{}""#,
@@ -261,7 +261,7 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
   // del command
   interp.delete_command("cmdh");
   interp.delete_command("cmdl");
-/* after unload (pkg_provide) only for cdylib
+/* // after unload (pkg_provide) only for cdylib
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let s = format!("package forget {}", pkg);
   interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &s)?;

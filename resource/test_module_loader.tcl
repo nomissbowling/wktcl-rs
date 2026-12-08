@@ -96,6 +96,31 @@ puts [info loaded {}]
 
 # }
 
-puts "CUSTOM INFO: $custom_info" ;# when load and unload success
+puts "CUSTOM INFO:\n$custom_info" ;# when load and unload success
 puts "TCL: $tcl_library"
 puts "TK: $tk_library"
+
+# puts [package names] ;# (long long output)
+# puts [lsearch -all -inline -glob [package names] {*Tk*}] ;# Tktable Tk
+# puts [lsearch -all -inline -glob [package names] {*Tcl*}] ;# TclOO Tcl TclCurl XOTcl
+# puts [lsearch -all -inline -glob [package names] {*tcl*}] ;# (long long output)
+# puts [join [lsearch -all -inline -glob [package names] {*Tcl*}] {-}] ;# TclOO-Tcl-TclCurl-XOTcl
+# puts [join [lsearch -all -inline -regexp [package names] {(.*)Tcl(.*)}] {-}] ;# TclOO-Tcl-TclCurl-XOTcl
+# puts [lsearch -all -inline -nocase -regexp [package names] {(.*)Tcl(.*)}] ;# (long long output)
+# puts [lsearch -all -inline -nocase -exact -regexp [package names] {(.*)Tcl(.*)}] ;# (long long output)
+# puts [lsearch -all -inline -nocase -exact -regexp [package names] {Tcl}] ;# (long long output)
+# puts [lsearch -all -inline -nocase -exact [package names] {Tcl}] ;# Tcl
+
+# package present TclCurl ;# package TclCurl is not present
+# package versions TclCurl ;# 7.83.1
+# package require TclCurl ;# 7.83.1
+# package present TclCurl ;# 7.83.1
+# package versions TclCurl ;# 7.83.1
+# package forget TclCurl ;# (no output)
+# package present TclCurl ;# package TclCurl is not present
+# package versions TclCurl ;# 7.83.1
+
+# package present NotExists ;# package NotExists is not present
+# package versions NotExists ;# (no output)
+# package require NotExists ;# can't find package NotExists
+# package forget NotExists ;# (no output)
