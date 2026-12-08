@@ -176,8 +176,11 @@ unsafe {
   fn from_eval_ex(f: c_int, s: &str, interp: *mut Tcl_Interp) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
-    if Tcl_EvalEx(interp, i8zp!(s), -1, f) != TCL_OK { Err("invalid tcl".into()) }
-    else { Self::from_result(interp) }
+    if Tcl_EvalEx(interp, i8zp!(s), -1, f) != TCL_OK {
+      Err(interp.get_result_str()?.into())
+    } else {
+      Self::from_result(interp)
+    }
 }
   }
 
@@ -185,8 +188,11 @@ unsafe {
   fn from_eval(s: &str, interp: *mut Tcl_Interp) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
 unsafe {
-    if Tcl_Eval(interp, i8zp!(s)) != TCL_OK { Err("invalid tcl".into()) }
-    else { Self::from_result(interp) }
+    if Tcl_Eval(interp, i8zp!(s)) != TCL_OK {
+      Err(interp.get_result_str()?.into())
+    } else {
+      Self::from_result(interp)
+    }
 }
   }
 

@@ -32,9 +32,11 @@ pub trait TclInterp {
   /// delete
   fn delete(self);
   /// create
-  fn create(p: &str) -> Result<Self, Box<dyn Error>> where Self: Sized;
+  fn create(argv0: &str, vp: &Option<(&str, &str)>) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
   /// init
-  fn init(self, tk: bool) -> Result<Self, Box<dyn Error>> where Self: Sized;
+  fn init(self, tk: bool, vp: &Option<(&str, &str)>) ->
+    Result<Self, Box<dyn Error>> where Self: Sized;
   /// tk_mainloop
   fn tk_mainloop(self);
 
@@ -133,9 +135,28 @@ unsafe {
   }
 
   /// create
-  fn create(p: &str) -> Result<Self, Box<dyn Error>> where Self: Sized {
+  fn create(argv0: &str, vp: &Option<(&str, &str)>) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+    // must set tcl_library in init when copy cdylib to executable directory
+    if let Some((v, p)) = vp {
+      let vn = v.split('.').collect::<String>();
+      // .collect::<Vec<_>>().join("");
+      // .fold(vec![], |mut a, b| {a.push(b); a}).join("");
+      let base_bin = format!("/{}/bin", p);
+      let ep = std::path::Path::new(argv0).parent().map_or(".".to_string(),
+        |ep| format!("{}", ep.display())); // *(argv0: fullpath otherwise "")*
+      [("tcl", "t"), ("tk", "t")].into_iter().map(|(a, b)|
+        format!("{}{}{}", a, vn, b)).for_each(|f| {
+        [".dylib", ".so", ".dll"].into_iter().for_each(|e| {
+          let src = format!("{}/{}{}", base_bin, f, e);
+          let dst = format!("{}/{}{}", ep, f, e); // *(assume ep != "")*
+          // eprintln!("copy: {} -> {}", src, dst);
+          let _ = std::fs::copy(src, dst); // suppress failure
+        });
+      });
+    }
 unsafe {
-    Tcl_FindExecutable(i8zp!(p));
+    Tcl_FindExecutable(i8zp!(argv0));
     let interp = Tcl_CreateInterp();
     if interp.is_null() { Err("can not create Interpreter".into()) }
     else { Ok(interp) }
@@ -143,17 +164,30 @@ unsafe {
   }
 
   /// init
-  fn init(self, tk: bool) -> Result<Self, Box<dyn Error>> where Self: Sized {
+  fn init(self, tk: bool, vp: &Option<(&str, &str)>) ->
+    Result<Self, Box<dyn Error>> where Self: Sized {
+    // must set tcl_library in init when copy cdylib to executable directory
+    let (v, base_lib, set_tcl_library) = if let Some((v, p)) = vp {
+      let bl = format!("/{}/lib", p);
+      let set_tcl_library = format!("set tcl_library {{{}/tcl{}}}", bl, v);
+      (Some(v), Some(bl), Some(set_tcl_library))
+    } else {
+      (None, None, None)
+    };
+    if let Some(set_tcl_library) = set_tcl_library {
+      self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set_tcl_library)?;
+    }
 unsafe {
-    // let base = "/tcltk86/lib"; // for debug
-    // let set_tcl_library = format!("set tcl_library {{{}/tcl8.6}}", base);
-    // let set_tk_library = format!("set tk_library {{{}/tk8.6}}", base);
-    // self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set tcl_library)?;
-    if Tcl_Init(self) != TCL_OK { Err("can not init Interpreter".into()) }
+    if Tcl_Init(self) != TCL_OK { Err(self.get_result_str()?.into()) }
     else {
       if tk { // not use && operator to be safe
-        // self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set tk_library")?;
-        if Tk_Init(self) != TCL_OK { Err("can not init Tk".into()) }
+        if let Some(v) = v {
+          if let Some(bl) = base_lib {
+            let set_tk_library = format!("set tk_library {{{}/tk{}}}", bl, v);
+            self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set_tk_library)?;
+          }
+        }
+        if Tk_Init(self) != TCL_OK { Err(self.get_result_str()?.into()) }
         else { Ok(self) }
       } else {
         Ok(self)

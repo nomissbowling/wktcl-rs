@@ -75,20 +75,27 @@ command_result!(interp, 1, objc, objv, wna, {
 pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(tcl_test()?, ()); // same as lib
 
+  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
+  let lib_base: &str = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
+  let vp = &Some((tcl_ver, lib_base));
+
 //  let argv0 = ""; // always auto set argv[0] (depends on the environment)
   let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
 /*
-  let pre_interp = TclI::create(argv0);
+  let pre_interp = TclI::create(argv0, vp); // set vp
+  // let pre_interp = TclI::create(argv0, &None); // skip vp
   assert_eq!(pre_interp.is_err(), false);
-  let interp = pre_interp?.init(true)?; // with Tk
+  let interp = pre_interp?.init(true, vp)?; // with Tk set vp
+  // let interp = pre_interp?.init(true, &None)?; // with Tk skip vp
 */
-  let interp = TclI::create(argv0)?.init(true)?; // one step Ok with Tk
+  // *must set same vp to init when set vp to create*
+  let interp = TclI::create(argv0, vp)?.init(true, vp)?; // one step Ok with Tk
+  // let interp = TclI::create(argv0, &None)?.init(true, &None)?; // skip vp
 
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
   assert_eq!(p, argv0); // compare as nativename
 
   // add command
-  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
 /* tcl_init_stubs tk_init_stubs only for cdylib
   if interp.tcl_init_stubs(tcl_ver, 0) != TCL_OK {
     return Err("no tclstub86".into());
@@ -106,7 +113,8 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
     return Err("not pkg".into());
   }
 */
-  let ci = format!("set custom_info {}:{}:{}", tcl_ver, pkg, ver);
+  let ci = format!(r#"set custom_info "$tcl_library\n$tk_library\n{}:{}:{}""#,
+    tcl_ver, pkg, ver);
   interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci)?;
 
   let set_o = "set o {Hello, Tcl}";

@@ -84,9 +84,13 @@ fn main() {
   // let flg = target_os == "windows" && target_env == "msvc";
   let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
   let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
-  let lib_base = "tcltk86"; // "ActiveTcl";
-  let lib_names = vec!["tcl86t", "tk86t"];
   let lib_ver = "8.6.14";
+  let ver_nums = lib_ver.split('.').collect::<Vec<_>>();
+  let vn = format!("{}{}", ver_nums[0], ver_nums[1]);
+  let lib_base = &format!("tcltk{}", vn); // "ActiveTcl";
+  println!("cargo:rustc-env=CARGO_{}={}", "CUSTOM_LIB_BASE", lib_base); // ***
+  let lib_names = [("tcl", "t"), ("tk", "t")].into_iter().map(|(a, b)|
+    format!("{}{}{}", a, vn, b)).collect::<Vec<_>>();
   let local_lib_dir_holder = format!(r"\{}\lib", lib_base);
   let local_lib_dir = Path::new(&local_lib_dir_holder);
   let (i, o) = if flg {("", "lib")} else {("lib", "a")};
@@ -94,7 +98,7 @@ fn main() {
   let link_dir = if local_lib_dir.join(&lib_filename).exists() {
     local_lib_dir.display() // for local real path
   } else {
-lib_names.iter().for_each(|&libn| {
+lib_names.iter().for_each(|libn| {
     let lib_filename = format!("{}{}.{}", i, libn, o);
     let dst = out_dir.join(&lib_filename);
     if !dst.exists() {
@@ -114,7 +118,7 @@ lib_names.iter().for_each(|&libn| {
     out_dir.display()
   };
   println!("cargo:rustc-link-search=native={}", link_dir);
-  lib_names.iter().for_each(|&libn| {
+  lib_names.iter().for_each(|libn| {
     println!("cargo:rustc-link-lib=dylib={}", libn); // =dylib= or =static=
   });
 /*
