@@ -124,3 +124,8 @@ puts "TK: $tk_library"
 # package versions NotExists ;# (no output)
 # package require NotExists ;# can't find package NotExists
 # package forget NotExists ;# (no output)
+
+# puts $auto_path ;# (TCL_LIBRARY, TCL_LIBRARY/.., TCLLIBPATH, etc)
+
+# (search auto_path and the first child of each path)
+# (create pkgIndex.tcl and append to auto_path)
