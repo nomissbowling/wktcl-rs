@@ -8,12 +8,12 @@ pub use obj::*;
 pub mod lst;
 pub use lst::*;
 
-use std::collections::HashMap;
+use indexmap::IndexMap;
 
 /// WObj
 pub enum WObj {
   /// Dict
-  WDct(HashMap<String, WObj>),
+  WDct(IndexMap<String, WObj>),
   /// List
   WLst(Vec<WObj>),
   /// String
@@ -24,10 +24,15 @@ pub enum WObj {
 impl std::fmt::Debug for WObj {
   fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
     write!(f, "{}", match self {
-      WObj::WDct(_dct) => "".to_string(),
-      WObj::WLst(lst) => format!("[list {}]", lst.iter().map(|w|
-        format!("{:?}", w)).collect::<Vec<_>>().join(" ")),
-      WObj::WStr(s) => s.clone()})
+      WObj::WDct(dct) => {
+        let s = dct.iter().map(|(k, w)|
+          format!("{{{}}} {:?}", k, w)).collect::<Vec<_>>().join(" ");
+        format!("[dict create{}{}]", if s.len() > 0 {" "} else {""}, s)},
+      WObj::WLst(lst) => {
+        let s = lst.iter().map(|w|
+          format!("{:?}", w)).collect::<Vec<_>>().join(" ");
+        format!("[list{}{}]", if s.len() > 0 {" "} else {""}, s)},
+      WObj::WStr(s) => format!("{{{}}}", s)})
   }
 }
 
@@ -35,7 +40,8 @@ impl std::fmt::Debug for WObj {
 impl std::fmt::Display for WObj {
   fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
     write!(f, "{}", match self {
-      WObj::WDct(_dct) => "".to_string(),
+      WObj::WDct(dct) => format!("{{{}}}", dct.iter().map(|(k, w)|
+        format!("{} {}", k, w)).collect::<Vec<_>>().join(" ")),
       WObj::WLst(lst) => format!("{{{}}}", lst.iter().map(|w|
         w.to_string()).collect::<Vec<_>>().join(" ")),
       WObj::WStr(s) => s.clone()})
@@ -62,7 +68,7 @@ impl From<TclLst<'_>> for WObj {
   fn from(lst: TclLst) -> Self {
     WObj::WLst((0..lst.0.len()).into_iter().map(|i|
       if lst.0.is_list(lst.1, i).expect("is list") {
-        WObj::from(lst.0.as_list(lst.1, i).expect("as list")) // interp
+        WObj::from(TclLst(lst.0.as_list(lst.1, i).expect("as list"), lst.1))
       } else {
         WObj::from(lst.0[i])
       }).collect::<Vec<WObj>>())

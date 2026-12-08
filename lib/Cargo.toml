@@ -30,6 +30,8 @@ name = "wktcl"
 crate-type = ["lib"]
 
 [dependencies]
+indexmap = { version = "=2.14.2" }
+
 asciiz = { version = "=0.1.4" }
 utl = { version = "=0.0.2" }
 

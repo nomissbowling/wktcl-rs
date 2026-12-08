@@ -88,6 +88,20 @@ puts [addl 3 [list 1  0]] ;# => default addl {1 0} 3
 puts [addl 3 [list 1 [list 2 [list 4 5] 3] 0]] ;# => default addl {1 {2 {4 5} 3} 0} 3
 puts [addl 3 [list 1 [list 2 [list 4 [list 6 7] 5] 3] 0]] ;# => default addl {1 {2 {4 {6 7} 5} 3} 0} 3
 
+set d [dict create name {Taro} age 25] ;# name Taro age 25
+puts [dict get $d name] ;# Taro
+dict set d city {Tokyo} ;# name Taro age 25 city Tokyo
+dict set d age 26 ;# name Taro age 26 city Tokyo
+if {[dict exists $d non]} {puts [dict get $d non]} else {puts {no entry non}} ;# no entry non
+# dict remove $d city ;# name Taro age 26
+# dict set d l role {admin} ;# name Taro age 26 city Tokyo l {role admin}
+set d [dict remove $d city] ;# name Taro age 26
+dict set d l role {admin} ;# name Taro age 26 l {role admin}
+puts [dict get $d l role] ;# admin
+set d [dict create name {Taro} age 25 d [dict create name {Taro} age 25]] ;# name Taro age 25 d {name Taro age 25}
+puts [dict get $d d] ;# name Taro age 25
+puts $d ;# name Taro age 25 d {name Taro age 25}
+
 puts [info loaded]
 puts [info loaded {}]
 puts [unload $mod_p] ;# unload [lindex [split [lindex [info loaded] 0] { }] 0]

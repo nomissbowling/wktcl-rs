@@ -130,10 +130,10 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let r = interp.eval_to_obj(set_r)?; // one step Ok
   assert_eq!(r.as_str()?, "Hello, Tcl");
   let l = r.to_list(interp)?;
+  let wl: WObj = TclLst(l, interp).into(); // keep values safe
   assert_eq!(l.as_str(0)?, "Hello,");
   assert_eq!(l.as_str(1)?, "Tcl");
   assert_eq!(l.to_string_list(interp), "{Hello, Tcl}");
-  let wl: WObj = TclLst(l, interp).into(); // keep values safe
 
   let set_lst = "set lst [list Hello, Tcl]";
 //  let set_lst = "list {Hello,} Tcl"; // is Ok too
@@ -143,10 +143,10 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let lst = lst?;
 */
   let lst = interp.eval_to_list(set_lst)?; // one step Ok
+  let wlst: WObj = TclLst(lst, interp).into(); // keep values safe
   assert_eq!(lst.as_str(0)?, "Hello,");
   assert_eq!(lst.as_str(1)?, "Tcl");
   assert_eq!(lst.to_string_list(interp), "{Hello, Tcl}");
-  let wlst: WObj = TclLst(lst, interp).into(); // keep values safe
 
   let set_s = "set s {Hello, Tcl}";
 /*
@@ -161,6 +161,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(interp.get_result_obj()?.as_str()?, "Hello, Tcl");
   assert_eq!(TclStr(&interp.get_result_obj()?).to_string(), "Hello, Tcl");
   let rl = interp.get_result_list()?;
+  let wrl: WObj = TclLst(rl, interp).into(); // keep values safe
   assert_eq!(rl.as_str(0)?, "Hello,");
   assert_eq!(rl.as_str(1)?, "Tcl");
   assert_eq!(rl.to_string_list(interp), "{Hello, Tcl}");
@@ -168,10 +169,9 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 // reference to l or lst ware broken by eval(set_s) use just in time to success
 //  assert_eq!(tl, TclLst(l, interp).to_string()); // l: above s (broken)
 //  assert_eq!(tl, TclLst(lst, interp).to_string()); // lst: above s (broken)
-  let wrl: WObj = TclLst(rl, interp).into(); // keep values safe
-  assert_eq!(format!("{:?}", wl), "[list Hello, Tcl]");
-  assert_eq!(format!("{:?}", wlst), "[list Hello, Tcl]");
-  assert_eq!(format!("{:?}", wrl), "[list Hello, Tcl]");
+  assert_eq!(format!("{:?}", wl), "[list {Hello,} {Tcl}]");
+  assert_eq!(format!("{:?}", wlst), "[list {Hello,} {Tcl}]");
+  assert_eq!(format!("{:?}", wrl), "[list {Hello,} {Tcl}]");
   assert_eq!(format!("{}", wl), "{Hello, Tcl}");
   assert_eq!(format!("{}", wlst), "{Hello, Tcl}");
   assert_eq!(format!("{}", wrl), "{Hello, Tcl}");
@@ -184,41 +184,12 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 
   // nest
   let nl = interp.eval_to_list("list x {y z {1 {3 4} 2}} w")?;
-  eprintln!("{:?}", TclLst(nl, interp));
-  eprintln!("{}", nl.to_string_list_care_nested(interp, false)); // same above
-  eprintln!("{}", TclLst(nl, interp));
-  eprintln!("{}", nl.to_string_list(interp)); // same above
-  let wnl: WObj = TclLst(nl, interp).into(); // bug ?
-  eprintln!("{:?}", wnl);
-  eprintln!("{}", wnl);
-  let a = "a".to_string();
-  let wln: WObj = WObj::WLst(vec![
-    WObj::WStr(a.clone()),
-    WObj::WLst(vec![
-      WObj::WStr(a.clone()),
-      WObj::WLst(vec![WObj::WStr(a.clone())]),
-      WObj::WStr(a.clone())]),
-    WObj::WStr(a.clone())]);
-  eprintln!("{:?}", wln);
-  eprintln!("{}", wln);
-  let wlnn: WObj = WObj::WLst(vec![
-    WObj::WStr(a.clone()),
-    WObj::WLst(vec![
-      WObj::WStr(a.clone()),
-      WObj::WStr(a.clone()),
-      WObj::WLst(vec![
-        WObj::WStr(a.clone()),
-        WObj::WStr(a.clone()),
-        WObj::WStr(a.clone()),
-        WObj::WLst(vec![
-          WObj::WStr(a.clone()),
-          WObj::WStr(a.clone())]),
-        WObj::WStr(a.clone()),
-        WObj::WStr(a.clone())]),
-      WObj::WStr(a.clone())]),
-    WObj::WStr(a.clone())]);
-  eprintln!("{:?}", wlnn);
-  eprintln!("{}", wlnn);
+  let wnl: WObj = TclLst(nl, interp).into();
+  let dwnl = format!("{:?}", wnl);
+  assert_eq!(dwnl, format!("{:?}", TclLst(nl, interp)));
+  assert_eq!(dwnl, nl.to_string_list_care_nested(interp, false));
+  assert_eq!(wnl.to_string(), format!("{}", TclLst(nl, interp)));
+  assert_eq!(wnl.to_string(), nl.to_string_list(interp));
 
   let s_i32 = interp.eval_to_obj("expr {65536 * 65536 - 1}")?;
   assert_eq!(s_i32.as_i32(interp)?, (65536u64 * 65536u64 - 1) as i32);
