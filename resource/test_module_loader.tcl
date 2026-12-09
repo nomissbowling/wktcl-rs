@@ -102,6 +102,11 @@ set d [dict create name {Taro} age 25 d [dict create name {Taro} age 25]] ;# nam
 puts [dict get $d d] ;# name Taro age 25
 puts $d ;# name Taro age 25 d {name Taro age 25}
 
+set l [list this is a pen] ;# this is a pen
+puts [dict get $l a] ;# pen
+puts [dict get $l this] ;# is
+puts [lindex $l 2] ;# a
+
 puts [info loaded]
 puts [info loaded {}]
 puts [unload $mod_p] ;# unload [lindex [split [lindex [info loaded] 0] { }] 0]

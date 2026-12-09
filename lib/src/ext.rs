@@ -7,6 +7,8 @@ pub mod obj;
 pub use obj::*;
 pub mod lst;
 pub use lst::*;
+pub mod dct;
+pub use dct::*;
 
 use indexmap::IndexMap;
 

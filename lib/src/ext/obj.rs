@@ -37,6 +37,23 @@ impl From<TclStr<'_>> for String {
   }
 }
 
+/// TclS: wrapper struct for TclObj without Tcl_Interp
+pub struct TclS(pub TclObj);
+
+/// impl From<i32> for TclS
+impl From<i32> for TclS {
+  fn from(i: i32) -> Self {
+    TclS(unsafe { Tcl_NewIntObj(i) })
+  }
+}
+
+/// impl From<i64> for TclS
+impl From<i64> for TclS {
+  fn from(w: i64) -> Self {
+    TclS(unsafe { Tcl_NewWideIntObj(w) })
+  }
+}
+
 /// trait TclO
 pub trait TclO {
   /// as_i32

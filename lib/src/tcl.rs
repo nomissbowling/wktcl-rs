@@ -2,6 +2,7 @@
 //!
 
 use std::os::raw::{c_void, c_char, c_int, c_longlong}; // i8 i32 i64
+use core::marker::{PhantomData, PhantomPinned};
 
 /// TCL_OK
 pub const TCL_OK: c_int = 0;
@@ -19,15 +20,35 @@ pub type TclFreeProc = unsafe extern "C" fn(p: *const c_char);
 
 /// fake Tcl_Interp
 #[repr(C)]
-pub struct Tcl_Interp {_private: [u8; 0]}
+pub struct Tcl_Interp {
+  _data: (),
+  _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
+}
+// pub struct Tcl_Interp {_private: [u8; 0]}
 
 /// fake Tcl_Obj
 #[repr(C)]
-pub struct Tcl_Obj {_private: [u8; 0]}
+pub struct Tcl_Obj {
+  _data: (),
+  _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
+}
+// pub struct Tcl_Obj {_private: [u8; 0]}
+
+/// fake Tcl_DictSearch
+#[repr(C)]
+pub struct Tcl_DictSearch {
+  _data: (),
+  _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
+}
+// pub struct Tcl_DictSearch {_private: [u8; 0]}
 
 /// fake Tcl_Command
 #[repr(C)]
-pub struct Tcl_Command {_private: [u8; 0]}
+pub struct Tcl_Command {
+  _data: (),
+  _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
+}
+// pub struct Tcl_Command {_private: [u8; 0]}
 
 /// TclCommand (name changed typedef)
 /// Token for Tcl_GetCommandInfo / Tcl_DeleteCommandFromToken
@@ -77,6 +98,10 @@ unsafe extern "C" {
   pub fn Tcl_SetObjResult(interp: *mut Tcl_Interp, obj_ptr: *mut Tcl_Obj);
   /// Tcl_NewStringObj
   pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
+  /// Tcl_NewIntObj
+  pub fn Tcl_NewIntObj(i: c_int) -> *mut Tcl_Obj;
+  /// Tcl_NewWideIntObj
+  pub fn Tcl_NewWideIntObj(w: c_longlong) -> *mut Tcl_Obj; // Tcl_WideInt
 
   /// Tcl_WrongNumArgs
   pub fn Tcl_WrongNumArgs(interp: *mut Tcl_Interp,
@@ -86,14 +111,46 @@ unsafe extern "C" {
     obj_ptr: *mut Tcl_Obj, int_ptr: *mut c_int) -> c_int;
   /// Tcl_GetWideIntFromObj
   pub fn Tcl_GetWideIntFromObj(interp: *mut Tcl_Interp,
-    obj_ptr: *mut Tcl_Obj, wide_ptr: *mut c_longlong) -> c_int;
+    obj_ptr: *mut Tcl_Obj, wide_ptr: *mut c_longlong) -> c_int; // Tcl_WideInt
   /// Tcl_GetStringFromObj
   pub fn Tcl_GetStringFromObj(
     obj_ptr: *mut Tcl_Obj, length_ptr: *mut c_int) -> *const c_char;
 
+  /// Tcl_ListObjAppendList
+  pub fn Tcl_ListObjAppendList(interp: *mut Tcl_Interp,
+    listPtr: *mut Tcl_Obj, elemListPtr: *mut Tcl_Obj) -> c_int;
+  /// Tcl_ListObjAppendElement
+  pub fn Tcl_ListObjAppendElement(interp: *mut Tcl_Interp,
+    listPtr: *mut Tcl_Obj, objPtr: *mut Tcl_Obj) -> c_int;
   /// Tcl_ListObjGetElements
   pub fn Tcl_ListObjGetElements(interp: *mut Tcl_Interp, listPtr: *mut Tcl_Obj,
     objcPtr: *mut c_int, objvPtr: *mut *mut *mut Tcl_Obj) -> c_int;
+  /// Tcl_ListObjIndex
+  pub fn Tcl_ListObjIndex(interp: *mut Tcl_Interp, listPtr: *mut Tcl_Obj,
+    index: c_int, objPtrPtr: *mut *mut Tcl_Obj) -> c_int;
+  /// Tcl_NewListObj
+  pub fn Tcl_NewListObj(
+    objc: c_int, objv: *const *mut Tcl_Obj) -> *mut Tcl_Obj;
+
+  /// Tcl_DictObjPut
+  pub fn Tcl_DictObjPut(interp: *mut Tcl_Interp, dictPtr: *mut Tcl_Obj,
+    keyPtr: *mut Tcl_Obj, valuePtr: *mut Tcl_Obj) -> c_int;
+  /// Tcl_DictObjGet
+  pub fn Tcl_DictObjGet(interp: *mut Tcl_Interp, dictPtr: *mut Tcl_Obj,
+    keyPtr: *mut Tcl_Obj, valuePtrPtr: *mut *mut Tcl_Obj) -> c_int;
+  /// Tcl_DictObjFirst
+  pub fn Tcl_DictObjFirst(interp: *mut Tcl_Interp, dictPtr: *mut Tcl_Obj,
+    searchPtr: *mut Tcl_DictSearch,
+    keyPtrPtr: *mut *mut Tcl_Obj, valuePtrPtr: *mut *mut Tcl_Obj,
+    donePtr: *mut c_int) -> c_int;
+  /// Tcl_DictObjNext
+  pub fn Tcl_DictObjNext(searchPtr: *mut Tcl_DictSearch,
+    keyPtrPtr: *mut *mut Tcl_Obj, valuePtrPtr: *mut *mut Tcl_Obj,
+    donePtr: *mut c_int);
+  /// Tcl_DictObjDone
+  pub fn Tcl_DictObjDone(searchPtr: *mut Tcl_DictSearch);
+  /// Tcl_NewDictObj
+  pub fn Tcl_NewDictObj() -> *mut Tcl_Obj;
 
   /// Tcl_NumUtfChars: not same as strlen, default set length=-1
   pub fn Tcl_NumUtfChars(u8sz: *const c_char, length: c_int) -> c_int;

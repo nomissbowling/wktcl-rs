@@ -36,6 +36,16 @@ impl From<TclLst<'_>> for String {
   }
 }
 
+/// TclL: wrapper struct for TclObj with Tcl_Interp
+pub struct TclL(pub TclObj, pub *mut Tcl_Interp);
+
+/// impl From<*mut Tcl_Interp> for TclL
+impl From<*mut Tcl_Interp> for TclL {
+  fn from(interp: *mut Tcl_Interp) -> Self {
+    TclL(unsafe { Tcl_NewListObj(0, 0 as *const TclObj) }, interp)
+  }
+}
+
 /// trait TclArgs
 pub trait TclArgs {
   /// as_i32
