@@ -64,6 +64,67 @@ impl PartialEq for WObj {
   }
 }
 
+/// trait From Option<()> for WObj WDct (as empty) to avoid ambiguity
+impl From<Option<()>> for WObj {
+  /// from
+  fn from(_ed: Option<()>) -> Self {
+    WObj::WDct(IndexMap::<String, WObj>::new())
+  }
+}
+
+/// trait From Vec<(String, WObj)> for WObj WDct (care nest)
+impl From<Vec<(String, WObj)>> for WObj {
+  /// from
+  fn from(vd: Vec<(String, WObj)>) -> Self {
+    WObj::WDct({
+      let mut im = IndexMap::<String, WObj>::new();
+      vd.into_iter().for_each(|(k, v)| { im.entry(k).or_insert(v); });
+      im
+    })
+  }
+}
+
+/// trait From Vec<(&str, WObj)> for WObj WDct (care nest)
+impl From<Vec<(&str, WObj)>> for WObj {
+  /// from
+  fn from(vd: Vec<(&str, WObj)>) -> Self {
+    Self::from(vd.into_iter().map(|(k, v)|
+      (k.to_string(), v)).collect::<Vec<_>>())
+  }
+}
+
+/// trait From TclDct for WObj WLst (care nest)
+impl From<TclDct<'_>> for WObj {
+  /// from
+  fn from(_dct: TclDct) -> Self {
+    Self::from(None) // ** not impremented
+  }
+}
+
+/// trait From TclD for WObj WDct (care nest)
+impl From<TclD> for WObj {
+  /// from
+  fn from(dct: TclD) -> Self {
+    WObj::from(TclDct(&dct.0, dct.1))
+  }
+}
+
+/// trait From Vec<WObj> for WObj WLst (care nest)
+impl From<Vec<WObj>> for WObj {
+  /// from
+  fn from(vl: Vec<WObj>) -> Self {
+    WObj::WLst(vl)
+  }
+}
+
+/// trait From () for WObj WLst (as empty) to avoid ambiguity
+impl From<()> for WObj {
+  /// from
+  fn from(_el: ()) -> Self {
+    WObj::WLst(vec![])
+  }
+}
+
 /// trait From TclLst for WObj WLst (care nest)
 impl From<TclLst<'_>> for WObj {
   /// from
@@ -84,13 +145,22 @@ impl From<TclLst<'_>> for WObj {
   }
 }
 
-/// trait From TclList for WObj WLst (no care nest)
-impl From<&TclList> for WObj {
+/// trait From TclL for WObj WLst (care nest)
+impl From<TclL> for WObj {
   /// from
-  fn from(lst: &TclList) -> Self {
-    WObj::WLst((0..lst.len()).into_iter().map(|i|
-      lst.as_str(i).map_or_else(|e| e.to_string(), |s| s.into())).map(|s|
-        WObj::WStr(s)).collect::<Vec<WObj>>())
+  fn from(lst: TclL) -> Self {
+    match lst.0.to_list(lst.1) {
+    Err(e) => WObj::from(e.to_string().as_str()), // not suppress failure
+    Ok(l) => WObj::from(TclLst(l, lst.1))
+    }
+  }
+}
+
+/// trait From &amp;str for WObj WStr
+impl From<&str> for WObj {
+  /// from
+  fn from(s: &str) -> Self {
+    WObj::WStr(s.into())
   }
 }
 
@@ -102,10 +172,10 @@ impl From<TclObj> for WObj {
   }
 }
 
-/// trait From &amp;str for WObj WStr
-impl From<&str> for WObj {
+/// trait From TclS for WObj WStr
+impl From<TclS> for WObj {
   /// from
-  fn from(s: &str) -> Self {
-    WObj::WStr(s.into())
+  fn from(o: TclS) -> Self {
+    WObj::from(o.0)
   }
 }

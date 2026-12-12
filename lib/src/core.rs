@@ -7,36 +7,36 @@ use std::{result::Result, error::Error};
 
 /// wdct_test
 pub fn wdct_test() -> Result<(), Box<dyn Error>> {
-  let a = "a".to_string();
-  let b = "b".to_string();
-  let c = "c".to_string();
-  let d = "d".to_string();
-  let wd = WObj::WDct([
-    (a.clone(), WObj::WStr(b.clone())),
-    (c.clone(), WObj::WStr(d.clone()))].try_into()?);
+  let a = "a";
+  let b = "b";
+  let c = "c";
+  let d = "d";
+  let wd = WObj::from(vec![
+    (a, WObj::from(b)),
+    (c, WObj::from(d))]);
   assert_eq!(format!("{:?}", wd),
     "[dict create {a} {b} {c} {d}]");
   assert_eq!(format!("{}", wd),
     "{a b c d}");
-  let wdn = WObj::WDct([
-    (d.clone(), WObj::WDct([].try_into()?)),
-    (a.clone(), WObj::WLst(vec![
-      WObj::WStr(b.clone()),
-      WObj::WStr(c.clone())])),
-    (c.clone(), WObj::WStr(d.clone()))].try_into()?);
+  let wdn = WObj::from(vec![
+    (d, WObj::from(None)),
+    (a, WObj::from(vec![
+      WObj::from(b),
+      WObj::from(c)])),
+    (c, WObj::from(d))]);
   assert_eq!(format!("{:?}", wdn),
     "[dict create {d} [dict create] {a} [list {b} {c}] {c} {d}]");
   assert_eq!(format!("{}", wdn),
     "{d {} a {b c} c d}");
-  let wdnn = WObj::WDct([
-    (d.clone(), WObj::WDct([
-      (d.clone(), WObj::WStr(c.clone())),
-      (c.clone(), WObj::WDct([].try_into()?)),
-      (b.clone(), WObj::WStr(a.clone()))].try_into()?)),
-    (a.clone(), WObj::WLst(vec![
-      WObj::WStr(b.clone()),
-      WObj::WStr(c.clone())])),
-    (c.clone(), WObj::WStr(d.clone()))].try_into()?);
+  let wdnn = WObj::from(vec![
+    (d, WObj::from(vec![
+      (d, WObj::from(c)),
+      (c, WObj::from(None)),
+      (b, WObj::from(a))])),
+    (a, WObj::from(vec![
+      WObj::from(b),
+      WObj::from(c)])),
+    (c, WObj::from(d))]);
   assert_eq!(format!("{:?}", wdnn),
     "[dict create {d} [dict create {d} {c} {c} [dict create] {b} {a}] {a} [list {b} {c}] {c} {d}]");
   assert_eq!(format!("{}", wdnn),
@@ -46,32 +46,32 @@ pub fn wdct_test() -> Result<(), Box<dyn Error>> {
 
 /// wlst_test
 pub fn wlst_test() -> Result<(), Box<dyn Error>> {
-  let a = "a".to_string();
-  let wln = WObj::WLst(vec![
-    WObj::WStr(a.clone()),
-    WObj::WLst(vec![
-      WObj::WStr(a.clone()),
-      WObj::WLst(vec![WObj::WStr(a.clone())]),
-      WObj::WStr(a.clone())]),
-    WObj::WStr(a.clone())]);
+  let a = "a";
+  let wln = WObj::from(vec![
+    WObj::from(a),
+    WObj::from(vec![
+      WObj::from(a),
+      WObj::from(vec![WObj::from(a)]),
+      WObj::from(a)]),
+    WObj::from(a)]);
   assert_eq!(format!("{:?}", wln),
     "[list {a} [list {a} [list {a}] {a}] {a}]");
   assert_eq!(format!("{}", wln),
     "{a {a {a} a} a}");
-  let wlnn = WObj::WLst(vec![
-    WObj::WStr(a.clone()),
-    WObj::WLst(vec![
-      WObj::WStr(a.clone()),
-      WObj::WStr(a.clone()),
-      WObj::WLst(vec![
-        WObj::WStr(a.clone()),
-        WObj::WStr(a.clone()),
-        WObj::WStr(a.clone()),
-        WObj::WLst(vec![]),
-        WObj::WStr(a.clone()),
-        WObj::WStr(a.clone())]),
-      WObj::WStr(a.clone())]),
-    WObj::WStr(a.clone())]);
+  let wlnn = WObj::from(vec![
+    WObj::from(a),
+    WObj::from(vec![
+      WObj::from(a),
+      WObj::from(a),
+      WObj::from(vec![
+        WObj::from(a),
+        WObj::from(a),
+        WObj::from(a),
+        WObj::from(()),
+        WObj::from(a),
+        WObj::from(a)]),
+      WObj::from(a)]),
+    WObj::from(a)]);
   assert_eq!(format!("{:?}", wlnn),
     "[list {a} [list {a} {a} [list {a} {a} {a} [list] {a} {a}] {a}] {a}]");
   assert_eq!(format!("{}", wlnn),
@@ -81,7 +81,7 @@ pub fn wlst_test() -> Result<(), Box<dyn Error>> {
 
 /// wstr_test
 pub fn wstr_test() -> Result<(), Box<dyn Error>> {
-  assert_eq!(format!("{}", WObj::WStr("abc".to_string())), "abc");
+  assert_eq!(format!("{}", WObj::from("abc")), "abc");
   Ok(())
 }
 

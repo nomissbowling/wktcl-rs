@@ -30,7 +30,7 @@ name = "wk_tcl"
 crate-type = ["cdylib"]
 
 [dependencies]
-wktcl = { path = "../lib", version = "=0.0.31" }
+wktcl = { path = "../lib", version = "=0.0.32" }
 asciiz = { version = "=0.1.4" }
 utl = { version = "=0.0.2" }
 
