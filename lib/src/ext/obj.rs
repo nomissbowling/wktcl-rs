@@ -73,12 +73,15 @@ pub trait TclO {
   fn as_str<'a>(self) ->
     Result<&'a str, Box<dyn Error>>;
 
+  /// is_dict
+  fn is_dict(self, interp: *mut Tcl_Interp) ->
+    Result<(bool, usize), Box<dyn Error>>;
   /// is_list
   fn is_list(self, interp: *mut Tcl_Interp) ->
-    Result<bool, Box<dyn Error>>;
-  /// prep_list
+    Result<(bool, usize), Box<dyn Error>>;
+  /// prep_list // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn prep_list(self, interp: *mut Tcl_Interp) ->
-    Option<(c_int, *mut TclObj)>;
+    Option<(usize, *mut TclObj)>;
 
   /// from_str
   fn from_str(s: &str) ->
@@ -152,19 +155,34 @@ unsafe {
 }
   }
 
+  /// is_dict
+  fn is_dict(self, interp: *mut Tcl_Interp) ->
+    Result<(bool, usize), Box<dyn Error>> {
+/* // must not use dict_len in nest without Tcl_IncrRefCount
+    match self.dict_len(interp) {
+    Err(e) => Err(e),
+    Ok(l) => Ok((true, l)) // not same code (dict_len()? > 0)
+    }
+*/
+    match self.is_list(interp) { // check through is_list
+    Err(e) => Err(e), // not arrive here
+    Ok((isl, l)) => Ok(if isl {(l % 2 == 0, l / 2)} else {(false, 0)})
+    }
+  }
+
   /// is_list
   fn is_list(self, interp: *mut Tcl_Interp) ->
-    Result<bool, Box<dyn Error>> {
+    Result<(bool, usize), Box<dyn Error>> {
     Ok(if let Some((objc, objv)) = self.prep_list(interp) {
-      if objc <= 0 || objv.is_null() { true } else { objc >= 2 }
+      if objc <= 0 || objv.is_null() {(true, objc)} else {(objc >= 2, objc)}
     } else {
-      false
+      (false, 0)
     })
   }
 
-  /// prep_list
+  /// prep_list // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn prep_list(self, interp: *mut Tcl_Interp) ->
-    Option<(c_int, *mut TclObj)> {
+    Option<(usize, *mut TclObj)> {
     if self.is_null() { Some((0, null_mut())) }
     else {
 unsafe {
@@ -173,7 +191,7 @@ unsafe {
       if Tcl_ListObjGetElements(interp, self, &mut objc, &mut objv) != TCL_OK {
         None
       } else {
-        Some((objc, objv))
+        Some((objc as usize, objv))
       }
 }
     }
@@ -236,7 +254,7 @@ unsafe {
   /// to_list
   fn to_list<'a>(self, interp: *mut Tcl_Interp) ->
     Result<&'a TclList, Box<dyn Error>> {
-    if self.is_list(interp)? { TclList::from(interp, self) }
+    if self.is_list(interp)?.0 { TclList::from(interp, self) }
     else { Err("not list".into()) }
   }
 }

@@ -86,8 +86,8 @@ unsafe extern "C" {
   pub fn Tcl_PkgProvide(interp: *mut Tcl_Interp,
     pkg_name: *const c_char, version: *const c_char) -> c_int;
 
-  // TclFreeObj
-  //pub fn TclFreeObj(obj_ptr: *mut Tcl_Obj) -> c_void;
+  /// TclFreeObj
+  pub fn TclFreeObj(obj_ptr: *mut Tcl_Obj) -> c_void;
   // Tcl_DecrRefCount (c macro)
   //pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
   // Tcl_IncrRefCount (c macro)
@@ -138,6 +138,9 @@ unsafe extern "C" {
   /// Tcl_DictObjGet
   pub fn Tcl_DictObjGet(interp: *mut Tcl_Interp, dictPtr: *mut Tcl_Obj,
     keyPtr: *mut Tcl_Obj, valuePtrPtr: *mut *mut Tcl_Obj) -> c_int;
+  /// Tcl_DictObjSize
+  pub fn Tcl_DictObjSize(interp: *mut Tcl_Interp, dictPtr: *mut Tcl_Obj,
+    sizePtr: *mut c_int) -> c_int;
   /// Tcl_DictObjFirst
   pub fn Tcl_DictObjFirst(interp: *mut Tcl_Interp, dictPtr: *mut Tcl_Obj,
     searchPtr: *mut Tcl_DictSearch,

@@ -69,11 +69,18 @@ impl From<TclLst<'_>> for WObj {
   /// from
   fn from(lst: TclLst) -> Self {
     WObj::WLst((0..lst.0.len()).into_iter().map(|i|
-      if lst.0.is_list(lst.1, i).expect("is list") {
-        WObj::from(TclLst(lst.0.as_list(lst.1, i).expect("as list"), lst.1))
-      } else {
-        WObj::from(lst.0[i])
-      }).collect::<Vec<WObj>>())
+      match lst.0.is_list(lst.1, i) {
+      Err(e) => WObj::from(e.to_string().as_str()), // not arrive here
+      Ok((isl, _len)) => {
+        if isl {
+          match lst.0.as_list(lst.1, i) {
+          Err(e) => WObj::from(e.to_string().as_str()), // not suppress failure
+          Ok(l) => WObj::from(TclLst(l, lst.1))
+          }
+        } else {
+          WObj::from(lst.0[i])
+        }
+      }}).collect::<Vec<WObj>>())
   }
 }
 
@@ -92,5 +99,13 @@ impl From<TclObj> for WObj {
   /// from
   fn from(o: TclObj) -> Self {
     WObj::WStr(TclStr(&o).into())
+  }
+}
+
+/// trait From &amp;str for WObj WStr
+impl From<&str> for WObj {
+  /// from
+  fn from(s: &str) -> Self {
+    WObj::WStr(s.into())
   }
 }

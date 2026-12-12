@@ -6,7 +6,7 @@ use crate::{tcl::*, ext::*};
 // use utl::i8zp;
 
 use std::{result::Result, error::Error}; // str::Utf8Error
-use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
+// use std::os::raw::{c_int, c_longlong}; // i32 i64
 // use std::ptr::null_mut; // {null_mut, null};
 
 /// TclList: alias of [*mut Tcl_Obj]
@@ -68,7 +68,7 @@ pub trait TclArgs {
     Result<&'a str, Box<dyn Error>>;
   /// is_list
   fn is_list(&self, interp: *mut Tcl_Interp, i: usize) ->
-    Result<bool, Box<dyn Error>>;
+    Result<(bool, usize), Box<dyn Error>>;
   /// to_string_list_care_nested
   fn to_string_list_care_nested(&self, interp: *mut Tcl_Interp, b: bool) ->
     String;
@@ -92,9 +92,9 @@ pub trait TclArgs {
     d: &'a Self) -> Result<&'a Self, Box<dyn Error>>;
 
   /// as_slice
-  fn as_slice<'a>(argc: c_int, argv: *const TclObj) ->
+  fn as_slice<'a>(argc: usize, argv: *const TclObj) ->
     &'a Self;
-  /// from
+  /// from // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn from<'a>(interp: *mut Tcl_Interp, lst: TclObj) ->
     Result<&'a Self, Box<dyn Error>>;
 }
@@ -142,7 +142,7 @@ impl TclArgs for TclList {
 
   /// is_list
   fn is_list(&self, interp: *mut Tcl_Interp, i: usize) ->
-    Result<bool, Box<dyn Error>> {
+    Result<(bool, usize), Box<dyn Error>> {
     if self.len() <= i { Err("less args".into()) }
     else { self[i].is_list(interp) }
   }
@@ -156,7 +156,7 @@ impl TclArgs for TclList {
     (0..self.len()).into_iter().for_each(|k| { // always k < len
       r.push(self.is_list(interp, k).map_or_else(
         |e| format!("{{{}}}", e), // not suppress failure
-        |isl| {
+        |(isl, _len)| {
           if isl {
             self.as_list(interp, k).map_or_else(
               |e| format!("{{{}}}", e), // not suppress failure
@@ -225,14 +225,14 @@ impl TclArgs for TclList {
   }
 
   /// as_slice
-  fn as_slice<'a>(argc: c_int, argv: *const TclObj) ->
+  fn as_slice<'a>(argc: usize, argv: *const TclObj) ->
     &'a Self {
 unsafe {
-    std::slice::from_raw_parts(argv, argc as usize)
+    std::slice::from_raw_parts(argv, argc)
 }
   }
 
-  /// from
+  /// from // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn from<'a>(interp: *mut Tcl_Interp, lst: TclObj) ->
     Result<&'a Self, Box<dyn Error>> {
     if lst.is_null() { return Err("null pointer".into()); }

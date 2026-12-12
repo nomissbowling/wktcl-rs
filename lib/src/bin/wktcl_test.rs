@@ -57,7 +57,7 @@ command_result!(interp, 1, objc, objv, wna, {
     interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args = TclList::as_slice(objc, objv);
+  let args = TclList::as_slice(objc as usize, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
 //  let l = args.as_list_or_default_str(interp, 2, "1 [list 2 3] 0")?; // BUG
 //  let l = args.as_list_or_default_str(interp, 2, "1 {[list 2 3]} 0")?;
@@ -111,14 +111,18 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
     tcl_ver, pkg, ver);
   interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci)?;
 
-  let set_o = "set o {Hello, Tcl}";
+  let set_o = "set o {Hello, Tcl on {Rust {tcl interpreter} world !!!}}";
 /*
   let o = interp.eval_to_obj(set_o);
   assert_eq!(o.is_err(), false);
   let o = o?;
 */
   let o = interp.eval_to_obj(set_o)?; // one step Ok
-  assert_eq!(o.as_str()?, "Hello, Tcl");
+  assert_eq!(format!("{:?}", TclDct(&o, interp)),
+    "[dict create {Hello,} {Tcl} {on} [dict create {Rust} [dict create {tcl} {interpreter}] {world} {!!!}]]");
+  assert_eq!(format!("{}", TclDct(&o, interp)),
+    "{Hello, Tcl on {Rust {tcl interpreter} world !!!}}");
+  assert_eq!(o.as_str()?, "Hello, Tcl on {Rust {tcl interpreter} world !!!}");
 
   let set_r = "list Hello, Tcl";
 //  let set_r = "set l [list {Hello,} Tcl]"; // is Ok too
@@ -128,6 +132,9 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let r = r?;
 */
   let r = interp.eval_to_obj(set_r)?; // one step Ok
+  assert_eq!(r.to_string_dict_care_nested(interp, false),
+    "[dict create {Hello,} {Tcl}]");
+  assert_eq!(r.to_string_dict(interp), "{Hello, Tcl}");
   assert_eq!(r.as_str()?, "Hello, Tcl");
   let l = r.to_list(interp)?;
   let wl: WObj = TclLst(l, interp).into(); // keep values safe
@@ -269,7 +276,7 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
   assert_eq!(interp.tk_mainloop(), ());
 
   // come back here successfully when toplevel window closed right way
-  // ***will not arrived here when done command exit on Tk***
+  // ***will not arrive here when done command exit on Tk***
   eprintln!("{}", "Tk: done.");
 
   // result of Tk

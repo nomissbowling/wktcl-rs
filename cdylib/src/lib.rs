@@ -62,7 +62,7 @@ command_result!(interp, 1, objc, objv, wna, {
     interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args = TclList::as_slice(objc, objv);
+  let args = TclList::as_slice(objc as usize, objv);
   let a = args.as_i32_or_default(interp, 1, 1)? as i64;
   let b = args.as_i64_or_default(interp, 2, 1)?;
   let s = args.as_str_or_default(3, "default iadd")?;
@@ -81,7 +81,7 @@ command_result!(interp, 1, objc, objv, wna, {
     interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args = TclList::as_slice(objc, objv);
+  let args = TclList::as_slice(objc as usize, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
   let b = args.as_i64_or_default(interp, 2, 0)?;
   let s = args.as_str_or_default(3, "default oadd")?;
@@ -100,7 +100,7 @@ command_result!(interp, 1, objc, objv, wna, {
     interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
-  let args = TclList::as_slice(objc, objv);
+  let args = TclList::as_slice(objc as usize, objv);
   let a = args.as_i32_or_default(interp, 1, 0)? as i64;
 //  let l = args.as_list_or_default_str(interp, 2, "1 [list 2 3] 0")?; // BUG
 //  let l = args.as_list_or_default_str(interp, 2, "1 {[list 2 3]} 0")?;
