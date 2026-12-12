@@ -52,6 +52,19 @@ pub trait TclPairs {
   /// dict_len // must not use dict_len in nest without Tcl_IncrRefCount
   fn dict_len(self, interp: *mut Tcl_Interp) ->
     Result<usize, Box<dyn Error>>;
+  /// search_first
+  fn search_first(self, interp: *mut Tcl_Interp, search: *mut Tcl_DictSearch,
+    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
+    done_ptr: *mut c_int) ->
+    Result<(), Box<dyn Error>>;
+  /// search_next
+  fn search_next(self, search: *mut Tcl_DictSearch,
+    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
+    done_ptr: *mut c_int) ->
+    Result<(), Box<dyn Error>>;
+  /// search_done
+  fn search_done(self, search: *mut Tcl_DictSearch) ->
+    Result<(), Box<dyn Error>>;
   /// get
   fn get(self, interp: *mut Tcl_Interp, k: &str) ->
     Result<TclObj, Box<dyn Error>>;
@@ -78,6 +91,44 @@ unsafe {
 }
   }
 
+  /// search_first
+  fn search_first(self, interp: *mut Tcl_Interp, search: *mut Tcl_DictSearch,
+    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
+    done_ptr: *mut c_int) ->
+    Result<(), Box<dyn Error>> {
+    if search.is_null() { return Err("null pointer".into()); }
+unsafe {
+    if Tcl_DictObjFirst(interp, self,
+      search, key_ptr_ptr, value_ptr_ptr, done_ptr) != TCL_OK {
+      Err(interp.get_result_str()?.into())
+    } else {
+      Ok(())
+    }
+}
+  }
+
+  /// search_next
+  fn search_next(self, search: *mut Tcl_DictSearch,
+    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
+    done_ptr: *mut c_int) ->
+    Result<(), Box<dyn Error>> {
+    if search.is_null() { return Err("null pointer".into()); }
+unsafe {
+    Tcl_DictObjNext(search, key_ptr_ptr, value_ptr_ptr, done_ptr);
+}
+    Ok(())
+  }
+
+  /// search_done
+  fn search_done(self, search: *mut Tcl_DictSearch) ->
+    Result<(), Box<dyn Error>> {
+    if search.is_null() { return Err("null pointer".into()); }
+unsafe {
+    Tcl_DictObjDone(search);
+    Ok(())
+}
+  }
+
   /// get
   fn get(self, interp: *mut Tcl_Interp, k: &str) ->
     Result<TclObj, Box<dyn Error>> {
@@ -85,7 +136,7 @@ unsafe {
     let pk = TclObj::from_str(k)?;
     let mut o: TclObj = null_mut();
     if Tcl_DictObjGet(interp, self, pk, &mut o) != TCL_OK {
-      TclFreeObj(pk); // ** use Tcl_DecrRefCount instead of TclFreeObj directly
+      decr_ref_count(pk); // ** fake Tcl_DecrRefCount
       Err("invalid dict (get)".into())
     } else {
       if o.is_null() { Err("no key".into()) } else { Ok(o) }

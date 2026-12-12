@@ -37,10 +37,11 @@ pub struct Tcl_Obj {
 /// fake Tcl_DictSearch
 #[repr(C)]
 pub struct Tcl_DictSearch {
+  _private: [u8; 24], // ** version 8.6 9.0 on 64bit
   _data: (),
   _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
 }
-// pub struct Tcl_DictSearch {_private: [u8; 0]}
+// pub struct Tcl_DictSearch {_private: [u8; 24]}
 
 /// fake Tcl_Command
 #[repr(C)]
@@ -61,6 +62,39 @@ pub type TclCmdDeleteProc = unsafe extern "C" fn(client_data: *mut c_void);
 pub type TclObjCmdProc = unsafe extern "C" fn(
   client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int;
+
+/// fake decr_ref_count // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+#[inline]
+pub fn decr_ref_count(obj_ptr: *mut Tcl_Obj) -> () {
+unsafe {
+  let c = std::slice::from_raw_parts_mut(obj_ptr as *mut i32, 1);
+  c[0] -= 1;
+  if c[0] <= 0 { TclFreeObj(obj_ptr); }
+}
+}
+
+/// fake incr_ref_count // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+#[inline]
+pub fn incr_ref_count(obj_ptr: *mut Tcl_Obj) -> () {
+unsafe {
+  let c = std::slice::from_raw_parts_mut(obj_ptr as *mut i32, 1);
+  c[0] += 1;
+}
+}
+
+/// fake is_shared // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+#[inline]
+pub fn is_shared(obj_ptr: *mut Tcl_Obj) -> bool {
+  ref_count(obj_ptr) > 1
+}
+
+/// fake ref_count // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+#[inline]
+pub fn ref_count(obj_ptr: *mut Tcl_Obj) -> i32 {
+unsafe {
+  std::slice::from_raw_parts(obj_ptr as *mut i32, 1)[0]
+}
+}
 
 // build.rs: append libs to linker
 //  tcl86t or tclstub86 (or tcl86)
@@ -88,10 +122,12 @@ unsafe extern "C" {
 
   /// TclFreeObj
   pub fn TclFreeObj(obj_ptr: *mut Tcl_Obj) -> c_void;
-  // Tcl_DecrRefCount (c macro)
+  // Tcl_DecrRefCount (c macro) implement fake decr_ref_count in Rust
   //pub fn Tcl_DecrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
-  // Tcl_IncrRefCount (c macro)
+  // Tcl_IncrRefCount (c macro) implement fake incr_ref_count in Rust
   //pub fn Tcl_IncrRefCount(obj_ptr: *mut Tcl_Obj) -> c_void;
+  // Tcl_IsShared (c macro) implement fake is_shared in Rust
+  //pub fn Tcl_IsShared(obj_ptr: *mut Tcl_Obj) -> bool;
   /// Tcl_GetObjResult
   pub fn Tcl_GetObjResult(interp: *mut Tcl_Interp) -> *mut Tcl_Obj;
   /// Tcl_SetObjResult
