@@ -49,21 +49,18 @@ impl From<*mut Tcl_Interp> for TclD {
 
 /// trait TclPairs
 pub trait TclPairs {
-  /// dict_len // must not use dict_len in nest without Tcl_IncrRefCount
+  /// dict_len
   fn dict_len(self, interp: *mut Tcl_Interp) ->
     Result<usize, Box<dyn Error>>;
   /// search_first
-  fn search_first(self, interp: *mut Tcl_Interp, search: *mut Tcl_DictSearch,
-    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
-    done_ptr: *mut c_int) ->
-    Result<(), Box<dyn Error>>;
+  fn search_first(self, interp: *mut Tcl_Interp,
+    search: &mut Tcl_DictSearch) ->
+    Result<(bool, String, TclObj), Box<dyn Error>>;
   /// search_next
-  fn search_next(self, search: *mut Tcl_DictSearch,
-    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
-    done_ptr: *mut c_int) ->
-    Result<(), Box<dyn Error>>;
+  fn search_next(self, search: &mut Tcl_DictSearch) ->
+    Result<(bool, String, TclObj), Box<dyn Error>>;
   /// search_done
-  fn search_done(self, search: *mut Tcl_DictSearch) ->
+  fn search_done(self, search: &mut Tcl_DictSearch) ->
     Result<(), Box<dyn Error>>;
   /// get
   fn get(self, interp: *mut Tcl_Interp, k: &str) ->
@@ -78,7 +75,7 @@ pub trait TclPairs {
 
 /// TclPairs for TclDict
 impl TclPairs for TclDict {
-  /// dict_len // must not use dict_len in nest without Tcl_IncrRefCount
+  /// dict_len
   fn dict_len(self, interp: *mut Tcl_Interp) ->
     Result<usize, Box<dyn Error>> {
 unsafe {
@@ -92,37 +89,40 @@ unsafe {
   }
 
   /// search_first
-  fn search_first(self, interp: *mut Tcl_Interp, search: *mut Tcl_DictSearch,
-    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
-    done_ptr: *mut c_int) ->
-    Result<(), Box<dyn Error>> {
-    if search.is_null() { return Err("null pointer".into()); }
+  fn search_first(self, interp: *mut Tcl_Interp,
+    search: &mut Tcl_DictSearch) ->
+    Result<(bool, String, TclObj), Box<dyn Error>> {
+    // if search.is_null() { return Err("null pointer".into()); }
+    let mut key: TclObj = null_mut();
+    let mut val: TclObj = null_mut();
+    let mut done: c_int = 0;
 unsafe {
     if Tcl_DictObjFirst(interp, self,
-      search, key_ptr_ptr, value_ptr_ptr, done_ptr) != TCL_OK {
+      search, &mut key, &mut val, &mut done) != TCL_OK {
       Err(interp.get_result_str()?.into())
     } else {
-      Ok(())
+      Ok((done != 0, TclStr(&key).to_string(), val))
     }
 }
   }
 
   /// search_next
-  fn search_next(self, search: *mut Tcl_DictSearch,
-    key_ptr_ptr: *mut *mut Tcl_Obj, value_ptr_ptr: *mut *mut Tcl_Obj,
-    done_ptr: *mut c_int) ->
-    Result<(), Box<dyn Error>> {
-    if search.is_null() { return Err("null pointer".into()); }
+  fn search_next(self, search: &mut Tcl_DictSearch) ->
+    Result<(bool, String, TclObj), Box<dyn Error>> {
+    // if search.is_null() { return Err("null pointer".into()); }
+    let mut key: TclObj = null_mut();
+    let mut val: TclObj = null_mut();
+    let mut done: c_int = 0;
 unsafe {
-    Tcl_DictObjNext(search, key_ptr_ptr, value_ptr_ptr, done_ptr);
+    Tcl_DictObjNext(search, &mut key, &mut val, &mut done);
 }
-    Ok(())
+    Ok((done != 0, TclStr(&key).to_string(), val))
   }
 
   /// search_done
-  fn search_done(self, search: *mut Tcl_DictSearch) ->
+  fn search_done(self, search: &mut Tcl_DictSearch) ->
     Result<(), Box<dyn Error>> {
-    if search.is_null() { return Err("null pointer".into()); }
+    // if search.is_null() { return Err("null pointer".into()); }
 unsafe {
     Tcl_DictObjDone(search);
     Ok(())
@@ -158,14 +158,14 @@ unsafe {
     let lst = self.to_list(interp);
     (0..sz).into_iter().for_each(|i| {
       let (k, s) = lst.as_ref().map_or_else(
-        |e| (format!("{{{}}}", e), null_mut()), // not suppress failure
+        |e| (format!("{{{} {}}}", e, i), null_mut()), // not suppress failure
         |lst| (
           lst.as_str(i * 2).map_or_else(|e| e.to_string(), |s| s.to_string()),
           lst[i * 2 + 1]));
       r.push({
         let v = format!("{}", TclStr(&s)); // to keep string safe
         match s.is_dict(interp) {
-        Err(e) => format!("{{is_dict: {}}}", e), // not suppress failure
+        Err(e) => format!("{{is_dict: {} {}}}", e, i), // not suppress failure
         Ok((isd, _len)) => {
           let (i, o) = if b {("", "")} else {("{", "}")};
           format!("{}{}{} {}", i, k, o,

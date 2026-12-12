@@ -111,6 +111,10 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
     tcl_ver, pkg, ver);
   interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci)?;
 
+  let check_o_debug_dict = "[dict create {Hello,} {Tcl} {on} [dict create {Rust} [dict create {tcl} {interpreter}] {world} {!!!}]]";
+  let check_o_debug_list = "[list {Hello,} {Tcl} {on} [list {Rust} [list {tcl} {interpreter}] {world} {!!!}]]";
+  let check_o_disp = "{Hello, Tcl on {Rust {tcl interpreter} world !!!}}";
+  let check_o_str = "Hello, Tcl on {Rust {tcl interpreter} world !!!}";
   let set_o = "set o {Hello, Tcl on {Rust {tcl interpreter} world !!!}}";
 /*
   let o = interp.eval_to_obj(set_o);
@@ -118,12 +122,25 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let o = o?;
 */
   let o = interp.eval_to_obj(set_o)?; // one step Ok
-  assert_eq!(format!("{:?}", TclDct(&o, interp)),
-    "[dict create {Hello,} {Tcl} {on} [dict create {Rust} [dict create {tcl} {interpreter}] {world} {!!!}]]");
-  assert_eq!(format!("{}", TclDct(&o, interp)),
-    "{Hello, Tcl on {Rust {tcl interpreter} world !!!}}");
-  assert_eq!(o.as_str()?, "Hello, Tcl on {Rust {tcl interpreter} world !!!}");
+  assert_eq!(o.as_str()?, check_o_str);
+  let od = TclDct(&o, interp);
+  assert_eq!(format!("{:?}", od), check_o_debug_dict);
+  assert_eq!(format!("{}", od), check_o_disp);
+  let wd: WObj = od.into(); // keep values safe
+  assert_eq!(format!("{:?}", wd), check_o_debug_dict);
+  assert_eq!(format!("{}", wd), check_o_disp);
+  let ol = TclLst(o.to_list(interp)?, interp);
+  assert_eq!(format!("{:?}", ol), check_o_debug_list);
+  assert_eq!(format!("{}", ol), check_o_disp);
+  let wo: WObj = ol.into(); // keep values safe
+  assert_eq!(format!("{:?}", wo), check_o_debug_list);
+  assert_eq!(format!("{}", wo), check_o_disp);
+  assert_eq!(wo, wd);
 
+  let check_r_debug_dict = "[dict create {Hello,} {Tcl}]";
+  let check_r_debug_list = "[list {Hello,} {Tcl}]";
+  let check_r_disp = "{Hello, Tcl}";
+  let check_r_str = "Hello, Tcl";
   let set_r = "list Hello, Tcl";
 //  let set_r = "set l [list {Hello,} Tcl]"; // is Ok too
 /*
@@ -132,15 +149,14 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let r = r?;
 */
   let r = interp.eval_to_obj(set_r)?; // one step Ok
-  assert_eq!(r.to_string_dict_care_nested(interp, false),
-    "[dict create {Hello,} {Tcl}]");
-  assert_eq!(r.to_string_dict(interp), "{Hello, Tcl}");
-  assert_eq!(r.as_str()?, "Hello, Tcl");
+  assert_eq!(r.to_string_dict_care_nested(interp, false), check_r_debug_dict);
+  assert_eq!(r.to_string_dict(interp), check_r_disp);
+  assert_eq!(r.as_str()?, check_r_str);
   let l = r.to_list(interp)?;
   let wl: WObj = TclLst(l, interp).into(); // keep values safe
   assert_eq!(l.as_str(0)?, "Hello,");
   assert_eq!(l.as_str(1)?, "Tcl");
-  assert_eq!(l.to_string_list(interp), "{Hello, Tcl}");
+  assert_eq!(l.to_string_list(interp), check_r_disp);
 
   let set_lst = "set lst [list Hello, Tcl]";
 //  let set_lst = "list {Hello,} Tcl"; // is Ok too
@@ -153,7 +169,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let wlst: WObj = TclLst(lst, interp).into(); // keep values safe
   assert_eq!(lst.as_str(0)?, "Hello,");
   assert_eq!(lst.as_str(1)?, "Tcl");
-  assert_eq!(lst.to_string_list(interp), "{Hello, Tcl}");
+  assert_eq!(lst.to_string_list(interp), check_r_disp);
 
   let set_s = "set s {Hello, Tcl}";
 /*
@@ -162,36 +178,36 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   let s = s?;
 */
   let s = interp.eval_to_str(set_s)?; // one step Ok
-  assert_eq!(s, "Hello, Tcl");
+  assert_eq!(s, check_r_str);
 
   // repeat get last result object
-  assert_eq!(interp.get_result_obj()?.as_str()?, "Hello, Tcl");
-  assert_eq!(TclStr(&interp.get_result_obj()?).to_string(), "Hello, Tcl");
+  assert_eq!(interp.get_result_obj()?.as_str()?, check_r_str);
+  assert_eq!(TclStr(&interp.get_result_obj()?).to_string(), check_r_str);
   let rl = interp.get_result_list()?;
   let wrl: WObj = TclLst(rl, interp).into(); // keep values safe
   assert_eq!(rl.as_str(0)?, "Hello,");
   assert_eq!(rl.as_str(1)?, "Tcl");
-  assert_eq!(rl.to_string_list(interp), "{Hello, Tcl}");
+  assert_eq!(rl.to_string_list(interp), check_r_disp);
   let tl = TclLst(rl, interp).to_string();
 // reference to l or lst ware broken by eval(set_s) use just in time to success
 //  assert_eq!(tl, TclLst(l, interp).to_string()); // l: above s (broken)
 //  assert_eq!(tl, TclLst(lst, interp).to_string()); // lst: above s (broken)
-  assert_eq!(format!("{:?}", wl), "[list {Hello,} {Tcl}]");
-  assert_eq!(format!("{:?}", wlst), "[list {Hello,} {Tcl}]");
-  assert_eq!(format!("{:?}", wrl), "[list {Hello,} {Tcl}]");
-  assert_eq!(format!("{}", wl), "{Hello, Tcl}");
-  assert_eq!(format!("{}", wlst), "{Hello, Tcl}");
-  assert_eq!(format!("{}", wrl), "{Hello, Tcl}");
+  assert_eq!(format!("{:?}", wl), check_r_debug_list);
+  assert_eq!(format!("{:?}", wlst), check_r_debug_list);
+  assert_eq!(format!("{:?}", wrl), check_r_debug_list);
+  assert_eq!(format!("{}", wl), check_r_disp);
+  assert_eq!(format!("{}", wlst), check_r_disp);
+  assert_eq!(format!("{}", wrl), check_r_disp);
   assert_eq!(wrl, wl);
   assert_eq!(wrl, wlst);
-  let sl = TclList::from(interp, TclObj::from_str("Hello, Tcl")?)?;
+  let sl = TclList::from(interp, TclObj::from_str(check_r_str)?)?;
   assert_eq!(tl, TclLst(sl, interp).to_string());
-  assert_eq!(interp.get_result_str()?, "Hello, Tcl");
-  assert_eq!(TclObj::from_result(interp)?.as_str()?, "Hello, Tcl");
+  assert_eq!(interp.get_result_str()?, check_r_str);
+  assert_eq!(TclObj::from_result(interp)?.as_str()?, check_r_str);
 
   // nest
   let nl = interp.eval_to_list("list x {y z {1 {3 4} 2}} w")?;
-  let wnl: WObj = TclLst(nl, interp).into();
+  let wnl: WObj = TclLst(nl, interp).into(); // keep values safe
   let dwnl = format!("{:?}", wnl);
   assert_eq!(dwnl, format!("{:?}", TclLst(nl, interp)));
   assert_eq!(dwnl, nl.to_string_list_care_nested(interp, false));

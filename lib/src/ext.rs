@@ -10,6 +10,8 @@ pub use lst::*;
 pub mod dct;
 pub use dct::*;
 
+use crate::tcl::Tcl_DictSearch;
+
 use indexmap::IndexMap;
 
 /// WObj
@@ -64,6 +66,14 @@ impl PartialEq for WObj {
   }
 }
 
+/// trait From IndexMap<String, WObj> for WObj WDct (care nest)
+impl From<IndexMap<String, WObj>> for WObj {
+  /// from
+  fn from(md: IndexMap<String, WObj>) -> Self {
+    WObj::WDct(md)
+  }
+}
+
 /// trait From Option<()> for WObj WDct (as empty) to avoid ambiguity
 impl From<Option<()>> for WObj {
   /// from
@@ -93,11 +103,37 @@ impl From<Vec<(&str, WObj)>> for WObj {
   }
 }
 
-/// trait From TclDct for WObj WLst (care nest)
+/// trait From TclDct for WObj WLst (care nest) // ** returns WStr when failure
 impl From<TclDct<'_>> for WObj {
   /// from
-  fn from(_dct: TclDct) -> Self {
-    Self::from(None) // ** not impremented
+  fn from(dct: TclDct) -> Self {
+    let mut i: usize = 0;
+    let mut search = Tcl_DictSearch::new();
+    match dct.0.search_first(dct.1, &mut search) {
+    Err(e) => Self::from(format!("{{{}}}", e)), // not suppress failure (WObj::WStr)
+    Ok((mut done, mut k, mut o)) => {
+      let mut r = IndexMap::<String, WObj>::new();
+      while !done {
+        let (key, obj) = match o.is_dict(dct.1) {
+        Err(e) => { // not suppress failure (insert <"_", WObj::WStr>),
+          (format!("_IS_DICT_{}", i), Self::from(e.to_string()))
+        },
+        Ok((isd, _len)) => {
+          if isd { (k.clone(), Self::from(TclDct(&o, dct.1))) }
+          else { (k.clone(), Self::from(o)) }
+        }};
+        r.entry(key).or_insert(obj);
+        match dct.0.search_next(&mut search) {
+        Err(e) => { // not suppress failure (insert <"_", WObj::WStr>)
+          r.entry(format!("_NEXT_{}", i)).or_insert(Self::from(e.to_string()));
+        },
+        Ok(next) => { (done, k, o) = next; }
+        };
+        i += 1;
+      }
+      let _ = dct.0.search_done(&mut search);
+      Self::from(r) // WObj::WDct
+    }}
   }
 }
 
@@ -131,11 +167,11 @@ impl From<TclLst<'_>> for WObj {
   fn from(lst: TclLst) -> Self {
     WObj::WLst((0..lst.0.len()).into_iter().map(|i|
       match lst.0.is_list(lst.1, i) {
-      Err(e) => WObj::from(e.to_string().as_str()), // not arrive here
+      Err(e) => WObj::from(format!("{{{} {}}}", e, i)), // not arrive here
       Ok((isl, _len)) => {
         if isl {
           match lst.0.as_list(lst.1, i) {
-          Err(e) => WObj::from(e.to_string().as_str()), // not suppress failure
+          Err(e) => WObj::from(format!("{{{} {}}}", e, i)), // not suppress failure
           Ok(l) => WObj::from(TclLst(l, lst.1))
           }
         } else {
@@ -150,9 +186,17 @@ impl From<TclL> for WObj {
   /// from
   fn from(lst: TclL) -> Self {
     match lst.0.to_list(lst.1) {
-    Err(e) => WObj::from(e.to_string().as_str()), // not suppress failure
+    Err(e) => WObj::from(format!("{{{}}}", e)), // not suppress failure
     Ok(l) => WObj::from(TclLst(l, lst.1))
     }
+  }
+}
+
+/// trait From String for WObj WStr
+impl From<String> for WObj {
+  /// from
+  fn from(s: String) -> Self {
+    WObj::WStr(s)
   }
 }
 

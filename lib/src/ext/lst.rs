@@ -155,15 +155,15 @@ impl TclArgs for TclList {
     let mut r = Vec::<String>::new();
     (0..self.len()).into_iter().for_each(|k| { // always k < len
       r.push(self.is_list(interp, k).map_or_else(
-        |e| format!("{{{}}}", e), // not suppress failure
+        |e| format!("{{{} {}}}", e, k), // not suppress failure
         |(isl, _len)| {
           if isl {
             self.as_list(interp, k).map_or_else(
-              |e| format!("{{{}}}", e), // not suppress failure
+              |e| format!("{{{} {}}}", e, k), // not suppress failure
               |lst| lst.to_string_list_care_nested(interp, b)) // recursive
           } else {
             self.as_str(k).map_or_else(
-              |e| format!("{{{}}}", e), // not suppress failure
+              |e| format!("{{{} {}}}", e, k), // not suppress failure
               |s| {
                 let (i, o) = if b {("", "")} else {("{", "}")};
                 format!("{}{}{}", i, s, o)})
