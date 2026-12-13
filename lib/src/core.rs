@@ -18,6 +18,7 @@ pub fn wdct_test() -> Result<(), Box<dyn Error>> {
     "[dict create {a} {b} {c} {d}]");
   assert_eq!(format!("{}", wd),
     "{a b c d}");
+  assert_eq!(wd.scheme(), "{ss}");
   let wdn = WObj::from(vec![
     (d, WObj::from(None)),
     (a, WObj::from(vec![
@@ -28,6 +29,7 @@ pub fn wdct_test() -> Result<(), Box<dyn Error>> {
     "[dict create {d} [dict create] {a} [list {b} {c}] {c} {d}]");
   assert_eq!(format!("{}", wdn),
     "{d {} a {b c} c d}");
+  assert_eq!(wdn.scheme(), "{{}[ss]s}");
   let wdnn = WObj::from(vec![
     (d, WObj::from(vec![
       (d, WObj::from(c)),
@@ -41,6 +43,7 @@ pub fn wdct_test() -> Result<(), Box<dyn Error>> {
     "[dict create {d} [dict create {d} {c} {c} [dict create] {b} {a}] {a} [list {b} {c}] {c} {d}]");
   assert_eq!(format!("{}", wdnn),
     "{d {d c c {} b a} a {b c} c d}");
+  assert_eq!(wdnn.scheme(), "{{s{}s}[ss]s}");
   Ok(())
 }
 
@@ -58,6 +61,7 @@ pub fn wlst_test() -> Result<(), Box<dyn Error>> {
     "[list {a} [list {a} [list {a}] {a}] {a}]");
   assert_eq!(format!("{}", wln),
     "{a {a {a} a} a}");
+  assert_eq!(wln.scheme(), "[s[s[s]s]s]");
   let wlnn = WObj::from(vec![
     WObj::from(a),
     WObj::from(vec![
@@ -76,6 +80,7 @@ pub fn wlst_test() -> Result<(), Box<dyn Error>> {
     "[list {a} [list {a} {a} [list {a} {a} {a} [list] {a} {a}] {a}] {a}]");
   assert_eq!(format!("{}", wlnn),
     "{a {a a {a a a {} a a} a} a}");
+  assert_eq!(wlnn.scheme(), "[s[ss[sss[]ss]s]s]");
   Ok(())
 }
 

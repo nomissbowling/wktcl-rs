@@ -136,6 +136,8 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(format!("{:?}", wo), check_o_debug_list);
   assert_eq!(format!("{}", wo), check_o_disp);
   assert_eq!(wo, wd);
+  assert_eq!(wd.scheme(), "{s{{s}s}}");
+  assert_eq!(wo.scheme(), "[sss[s[ss]ss]]");
 
   let check_r_debug_dict = "[dict create {Hello,} {Tcl}]";
   let check_r_debug_list = "[list {Hello,} {Tcl}]";
@@ -200,6 +202,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(format!("{}", wrl), check_r_disp);
   assert_eq!(wrl, wl);
   assert_eq!(wrl, wlst);
+  assert_eq!(wrl.scheme(), "[ss]");
   let sl = TclList::from(interp, TclObj::from_str(check_r_str)?)?;
   assert_eq!(tl, TclLst(sl, interp).to_string());
   assert_eq!(interp.get_result_str()?, check_r_str);
@@ -208,6 +211,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   // nest
   let nl = interp.eval_to_list("list x {y z {1 {3 4} 2}} w")?;
   let wnl: WObj = TclLst(nl, interp).into(); // keep values safe
+  assert_eq!(wnl.scheme(), "[s[ss[s[ss]s]]s]");
   let dwnl = format!("{:?}", wnl);
   assert_eq!(dwnl, format!("{:?}", TclLst(nl, interp)));
   assert_eq!(dwnl, nl.to_string_list_care_nested(interp, false));

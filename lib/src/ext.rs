@@ -16,11 +16,15 @@ use indexmap::IndexMap;
 
 /// WObj
 pub enum WObj {
-  /// Dict
+  /// Dict scheme: {..}
   WDct(IndexMap<String, WObj>),
-  /// List
+  /// List scheme: [..]
   WLst(Vec<WObj>),
-  /// String
+  /// i64 scheme: w
+  Wi64(i64),
+  /// i32 scheme: i
+  Wi32(i32),
+  /// String scheme: s
   WStr(String)
 }
 
@@ -36,6 +40,8 @@ impl std::fmt::Debug for WObj {
         let s = lst.iter().map(|w|
           format!("{:?}", w)).collect::<Vec<_>>().join(" ");
         format!("[list{}{}]", if s.len() > 0 {" "} else {""}, s)},
+      WObj::Wi64(w) => format!("{{{}}}", w),
+      WObj::Wi32(i) => format!("{{{}}}", i),
       WObj::WStr(s) => format!("{{{}}}", s)})
   }
 }
@@ -48,7 +54,9 @@ impl std::fmt::Display for WObj {
         format!("{} {}", k, w)).collect::<Vec<_>>().join(" ")),
       WObj::WLst(lst) => format!("{{{}}}", lst.iter().map(|w|
         w.to_string()).collect::<Vec<_>>().join(" ")),
-      WObj::WStr(s) => s.clone()})
+      WObj::Wi64(w) => format!("{}", w),
+      WObj::Wi32(i) => format!("{}", i),
+      WObj::WStr(s) => format!("{}", s)})
   }
 }
 
@@ -63,6 +71,29 @@ impl From<WObj> for String {
 impl PartialEq for WObj {
   fn eq(&self, other: &Self) -> bool {
     self.to_string() == other.to_string()
+  }
+}
+
+/// impl WObj
+impl WObj {
+  /// parse
+  pub fn parse(scheme: &str, o: WObj) -> Self {
+    Self::from(Some(())) // not implement
+  }
+
+  /// scheme
+  pub fn scheme(&self) -> String {
+    match self {
+    WObj::WDct(dct) => {
+      let s = dct.iter().map(|(_k, w)| w.scheme()).collect::<String>();
+      format!("{{{}}}", s)},
+    WObj::WLst(lst) => {
+      let s = lst.iter().map(|w| w.scheme()).collect::<String>();
+      format!("[{}]", s)},
+    WObj::Wi64(_w) => "w".into(),
+    WObj::Wi32(_i) => "i".into(),
+    WObj::WStr(_s) => "s".into()
+    }
   }
 }
 
