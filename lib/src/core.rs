@@ -100,6 +100,35 @@ pub fn wobj_test() -> Result<(), Box<dyn Error>> {
 
 /// tcl_test
 pub fn tcl_test() -> Result<(), Box<dyn Error>> {
+  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
+  let lib_base: &str = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
+  let vp = &Some((tcl_ver, lib_base));
+
+  let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
+  let interp = TclI::create(argv0, vp)?.init(true, vp)?;
+  let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
+  assert_eq!(p, argv0); // compare as nativename
+
+  let i = TclObj::from_i32(i32::MAX)?;
+  assert_eq!(i.as_i32(interp)?, i32::MAX);
+  let w = TclObj::from_i64(i64::MAX)?;
+  assert_eq!(w.as_i64(interp)?, i64::MAX);
+  let s = TclObj::from_str("a {b {c d} e f} g")?;
+  assert_eq!(s.as_str()?, "a {b {c d} e f} g");
+  let d = TclDict::new()?;
+  assert_eq!(format!("{}", TclDct(&d, interp)), "{}");
+  let l = TclList::new()?;
+  assert_eq!(format!("{}", TclLst(l.to_list(interp)?, interp)), "{}");
+
+  assert_eq!(*ref_count_mut(d), 0);
+  let v = TclObj::from_str("z")?;
+  assert_eq!(*ref_count_mut(v), 0);
+  d.put(interp, "x", v)?;
+  assert_eq!(*ref_count_mut(v), 1);
+  assert_eq!(*ref_count_mut(d), 0);
+  assert_eq!(format!("{}", TclDct(&d, interp)), "{x z}");
+
+  assert_eq!(interp.delete(), ());
   Ok(())
 }
 

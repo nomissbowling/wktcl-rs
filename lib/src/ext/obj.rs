@@ -43,14 +43,14 @@ pub struct TclS(pub TclObj);
 /// impl From<i32> for TclS
 impl From<i32> for TclS {
   fn from(i: i32) -> Self {
-    TclS(unsafe { Tcl_NewIntObj(i) })
+    TclS(TclObj::from_i32(i).map_or(null_mut(), |o| o)) // suppress failure
   }
 }
 
 /// impl From<i64> for TclS
 impl From<i64> for TclS {
   fn from(w: i64) -> Self {
-    TclS(unsafe { Tcl_NewWideIntObj(w) })
+    TclS(TclObj::from_i64(w).map_or(null_mut(), |o| o)) // suppress failure
   }
 }
 
@@ -98,6 +98,11 @@ pub trait TclO {
   /// from_obj
   fn from_obj(o: TclObj) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
+
+  /// from_i32 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i32(i: i32) -> Result<TclObj, Box<dyn Error>>;
+  /// from_i64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i64(w: i64) -> Result<TclObj, Box<dyn Error>>;
 
   /// to_list
   fn to_list<'a>(self, interp: *mut Tcl_Interp) ->
@@ -249,6 +254,24 @@ unsafe {
     Result<Self, Box<dyn Error>> where Self: Sized {
     if o.is_null() { Err("null pointer".into()) }
     else { Ok(o) }
+  }
+
+  /// from_i32 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i32(i: i32) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewIntObj(i);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
+  }
+
+  /// from_i64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i64(w: i64) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewWideIntObj(w);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
   }
 
   /// to_list

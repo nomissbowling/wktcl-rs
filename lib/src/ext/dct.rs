@@ -44,7 +44,7 @@ pub struct TclD(pub TclObj, pub *mut Tcl_Interp);
 /// impl From<*mut Tcl_Interp> for TclD
 impl From<*mut Tcl_Interp> for TclD {
   fn from(interp: *mut Tcl_Interp) -> Self {
-    TclD(unsafe { Tcl_NewDictObj() }, interp)
+    TclD(TclDict::new().map_or(null_mut(), |o| o), interp) // suppress failure
   }
 }
 
@@ -65,12 +65,17 @@ pub trait TclPairs {
   /// get
   fn get(self, interp: *mut Tcl_Interp, k: &str) ->
     Result<TclObj, Box<dyn Error>>;
+  fn put(self, interp: *mut Tcl_Interp, k: &str, o: TclObj) ->
+    Result<(), Box<dyn Error>>;
   /// to_string_dict_care_nested
   fn to_string_dict_care_nested(self, interp: *mut Tcl_Interp, b: bool) ->
     String;
   /// to_string_dict
   fn to_string_dict(self, interp: *mut Tcl_Interp) ->
     String;
+
+  /// new // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn new() -> Result<TclObj, Box<dyn Error>>;
 }
 
 /// TclPairs for TclDict
@@ -142,6 +147,20 @@ unsafe {
 }
   }
 
+  /// put
+  fn put(self, interp: *mut Tcl_Interp, k: &str, o: TclObj) ->
+    Result<(), Box<dyn Error>> {
+unsafe {
+    let pk = TclObj::from_str(k)?;
+    if Tcl_DictObjPut(interp, self, pk, o) != TCL_OK {
+      decr_ref_count(pk); // ** fake Tcl_DecrRefCount
+      Err("invalid dict (put)".into())
+    } else {
+      Ok(())
+    }
+}
+  }
+
   /// to_string_dict_care_nested
   /// - b == true: for Display
   /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
@@ -183,6 +202,15 @@ unsafe {
   fn to_string_dict(self, interp: *mut Tcl_Interp) ->
     String {
     self.to_string_dict_care_nested(interp, true)
+  }
+
+  /// new // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn new() -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewDictObj();
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
   }
 }
 

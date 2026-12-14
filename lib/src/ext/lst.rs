@@ -7,7 +7,7 @@ use crate::{tcl::*, ext::*};
 
 use std::{result::Result, error::Error}; // str::Utf8Error
 // use std::os::raw::{c_int, c_longlong}; // i32 i64
-// use std::ptr::null_mut; // {null_mut, null};
+use std::ptr::null_mut; // {null_mut, null};
 
 /// TclList: alias of [*mut Tcl_Obj]
 pub type TclList = [TclObj];
@@ -42,7 +42,7 @@ pub struct TclL(pub TclObj, pub *mut Tcl_Interp);
 /// impl From<*mut Tcl_Interp> for TclL
 impl From<*mut Tcl_Interp> for TclL {
   fn from(interp: *mut Tcl_Interp) -> Self {
-    TclL(unsafe { Tcl_NewListObj(0, 0 as *const TclObj) }, interp)
+    TclL(TclList::new().map_or(null_mut(), |o| o), interp) // suppress failure
   }
 }
 
@@ -97,6 +97,9 @@ pub trait TclArgs {
   /// from // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn from<'a>(interp: *mut Tcl_Interp, lst: TclObj) ->
     Result<&'a Self, Box<dyn Error>>;
+
+  /// new // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn new() -> Result<TclObj, Box<dyn Error>>;
 }
 
 /// TclArgs for TclList
@@ -243,5 +246,14 @@ unsafe {
     } else {
       Err("invalid list".into())
     }
+  }
+
+  /// new // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn new() -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewListObj(0, 0 as *const TclObj);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
   }
 }
