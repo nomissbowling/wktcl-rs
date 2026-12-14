@@ -9,6 +9,7 @@ use indexmap::IndexMap;
 use std::{result::Result, error::Error}; // str::Utf8Error
 use std::os::raw::c_int; // {c_int, c_longlong}; // i32 i64
 use std::ptr::null_mut; // {null_mut, null};
+use std::marker::{PhantomData, PhantomPinned};
 
 /// TclDict: alias of *mut Tcl_Obj
 pub type TclDict = TclObj;
@@ -53,14 +54,13 @@ pub trait TclPairs {
   fn dict_len(self, interp: *mut Tcl_Interp) ->
     Result<usize, Box<dyn Error>>;
   /// search_first
-  fn search_first(self, interp: *mut Tcl_Interp,
-    search: &mut Tcl_DictSearch) ->
-    Result<(bool, String, TclObj), Box<dyn Error>>;
+  fn search_first(self, interp: *mut Tcl_Interp) ->
+    Result<(SearchStatus, String, TclObj), Box<dyn Error>>;
   /// search_next
-  fn search_next(self, search: &mut Tcl_DictSearch) ->
-    Result<(bool, String, TclObj), Box<dyn Error>>;
+  fn search_next(self, s: &mut SearchStatus) ->
+    Result<(String, TclObj), Box<dyn Error>>;
   /// search_done
-  fn search_done(self, search: &mut Tcl_DictSearch) ->
+  fn search_done(self, s: &mut SearchStatus) ->
     Result<(), Box<dyn Error>>;
   /// get
   fn get(self, interp: *mut Tcl_Interp, k: &str) ->
@@ -89,42 +89,40 @@ unsafe {
   }
 
   /// search_first
-  fn search_first(self, interp: *mut Tcl_Interp,
-    search: &mut Tcl_DictSearch) ->
-    Result<(bool, String, TclObj), Box<dyn Error>> {
+  fn search_first(self, interp: *mut Tcl_Interp) ->
+    Result<(SearchStatus, String, TclObj), Box<dyn Error>> {
     // if search.is_null() { return Err("null pointer".into()); }
+    let mut ss = SearchStatus::new();
     let mut key: TclObj = null_mut();
     let mut val: TclObj = null_mut();
-    let mut done: c_int = 0;
 unsafe {
     if Tcl_DictObjFirst(interp, self,
-      search, &mut key, &mut val, &mut done) != TCL_OK {
+      ss.search_ptr_mut(), &mut key, &mut val, ss.done_ptr_mut()) != TCL_OK {
       Err(interp.get_result_str()?.into())
     } else {
-      Ok((done != 0, TclStr(&key).to_string(), val))
+      Ok((ss, TclStr(&key).to_string(), val))
     }
 }
   }
 
   /// search_next
-  fn search_next(self, search: &mut Tcl_DictSearch) ->
-    Result<(bool, String, TclObj), Box<dyn Error>> {
+  fn search_next(self, s: &mut SearchStatus) ->
+    Result<(String, TclObj), Box<dyn Error>> {
     // if search.is_null() { return Err("null pointer".into()); }
     let mut key: TclObj = null_mut();
     let mut val: TclObj = null_mut();
-    let mut done: c_int = 0;
 unsafe {
-    Tcl_DictObjNext(search, &mut key, &mut val, &mut done);
+    Tcl_DictObjNext(s.search_ptr_mut(), &mut key, &mut val, s.done_ptr_mut());
 }
-    Ok((done != 0, TclStr(&key).to_string(), val))
+    Ok((TclStr(&key).to_string(), val))
   }
 
   /// search_done
-  fn search_done(self, search: &mut Tcl_DictSearch) ->
+  fn search_done(self, s: &mut SearchStatus) ->
     Result<(), Box<dyn Error>> {
     // if search.is_null() { return Err("null pointer".into()); }
 unsafe {
-    Tcl_DictObjDone(search);
+    Tcl_DictObjDone(s.search_ptr_mut());
     Ok(())
 }
   }
@@ -185,5 +183,43 @@ unsafe {
   fn to_string_dict(self, interp: *mut Tcl_Interp) ->
     String {
     self.to_string_dict_care_nested(interp, true)
+  }
+}
+
+/// SearchStatus (has only constructor new with default values)
+#[derive(Default)]
+#[repr(C)]
+pub struct SearchStatus {
+  // fake Tcl_DictSearch
+  search: [u8; 24], // ** version both 8.6 and 9.0 on 64bit
+  // done
+  done: c_int,
+  // private not for instanciate
+  _data: (),
+  // private not for instanciate
+  _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
+}
+
+/// impl SearchStatus
+impl SearchStatus {
+  /// new
+  #[inline]
+  pub fn new() -> Self {
+    Self{search: [0u8; 24], done: 0, ..Default::default()}
+  }
+  /// search_ptr_mut
+  #[inline]
+  pub fn search_ptr_mut(&mut self) -> *mut Tcl_DictSearch {
+    &mut self.search[0] as *mut u8 as *mut Tcl_DictSearch
+  }
+  /// done_ptr_mut
+  #[inline]
+  pub fn done_ptr_mut(&mut self) -> *mut c_int {
+    &mut self.done
+  }
+  /// is_done
+  #[inline]
+  pub fn is_done(&self) -> bool {
+    self.done != 0
   }
 }

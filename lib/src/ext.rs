@@ -10,8 +10,6 @@ pub use lst::*;
 pub mod dct;
 pub use dct::*;
 
-use crate::tcl::Tcl_DictSearch;
-
 use indexmap::IndexMap;
 
 /// WObj
@@ -139,12 +137,11 @@ impl From<TclDct<'_>> for WObj {
   /// from
   fn from(dct: TclDct) -> Self {
     let mut i: usize = 0;
-    let mut search = Tcl_DictSearch::new();
-    match dct.0.search_first(dct.1, &mut search) {
+    match dct.0.search_first(dct.1) {
     Err(e) => Self::from(format!("{{{}}}", e)), // not suppress failure (WObj::WStr)
-    Ok((mut done, mut k, mut o)) => {
+    Ok((mut ss, mut k, mut o)) => {
       let mut r = IndexMap::<String, WObj>::new();
-      while !done {
+      while !ss.is_done() {
         let (key, obj) = match o.is_dict(dct.1) {
         Err(e) => { // not suppress failure (insert <"_", WObj::WStr>),
           (format!("_IS_DICT_{}", i), Self::from(e.to_string()))
@@ -154,15 +151,15 @@ impl From<TclDct<'_>> for WObj {
           else { (k.clone(), Self::from(o)) }
         }};
         r.entry(key).or_insert(obj);
-        match dct.0.search_next(&mut search) {
+        match dct.0.search_next(&mut ss) {
         Err(e) => { // not suppress failure (insert <"_", WObj::WStr>)
           r.entry(format!("_NEXT_{}", i)).or_insert(Self::from(e.to_string()));
         },
-        Ok(next) => { (done, k, o) = next; }
+        Ok(next) => { (k, o) = next; }
         };
         i += 1;
       }
-      let _ = dct.0.search_done(&mut search);
+      let _ = dct.0.search_done(&mut ss);
       Self::from(r) // WObj::WDct
     }}
   }

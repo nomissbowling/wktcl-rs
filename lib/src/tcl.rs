@@ -34,21 +34,13 @@ pub struct Tcl_Obj {
 }
 // pub struct Tcl_Obj {_private: [u8; 0]}
 
-/// fake Tcl_DictSearch (has only constructor new with default values)
-#[derive(Default)]
+/// fake Tcl_DictSearch
 #[repr(C)]
 pub struct Tcl_DictSearch {
-  _private: [u8; 24], // ** version 8.6 9.0 on 64bit
   _data: (),
   _marker: PhantomData<(*mut u8, PhantomPinned)> // !Send / !Sync / !Unpin
 }
-// pub struct Tcl_DictSearch {_private: [u8; 24]}
-
-/// impl Tcl_DictSearch
-impl Tcl_DictSearch {
-  /// new
-  pub fn new() -> Self { Self{_private: [0u8; 24], ..Default::default()} }
-}
+// pub struct Tcl_DictSearch {_private: [u8; 0]}
 
 /// fake Tcl_Command
 #[repr(C)]
