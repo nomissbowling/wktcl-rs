@@ -70,36 +70,35 @@ pub type TclObjCmdProc = unsafe extern "C" fn(
   client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const *mut Tcl_Obj) -> c_int;
 
-/// fake decr_ref_count // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+/// fake decr_ref_count
 #[inline]
 pub fn decr_ref_count(obj_ptr: *mut Tcl_Obj) -> () {
+  let mp = ref_count_mut(obj_ptr);
+  *mp -= 1;
+  if *mp <= 0 {
 unsafe {
-  let c = std::slice::from_raw_parts_mut(obj_ptr as *mut i32, 1);
-  c[0] -= 1;
-  if c[0] <= 0 { TclFreeObj(obj_ptr); }
+    TclFreeObj(obj_ptr);
 }
+  }
 }
 
-/// fake incr_ref_count // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+/// fake incr_ref_count
 #[inline]
 pub fn incr_ref_count(obj_ptr: *mut Tcl_Obj) -> () {
-unsafe {
-  let c = std::slice::from_raw_parts_mut(obj_ptr as *mut i32, 1);
-  c[0] += 1;
-}
+  *ref_count_mut(obj_ptr) += 1;
 }
 
-/// fake is_shared // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+/// fake is_shared (now use mutable: create immutable version when share it)
 #[inline]
 pub fn is_shared(obj_ptr: *mut Tcl_Obj) -> bool {
-  ref_count(obj_ptr) > 1
+  *ref_count_mut(obj_ptr) > 1
 }
 
-/// fake ref_count // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
+/// fake ref_count_mut // ** now only for tcl8.6 count: 32bit (tcl9.0 64bit)
 #[inline]
-pub fn ref_count(obj_ptr: *mut Tcl_Obj) -> i32 {
+pub fn ref_count_mut<'a>(obj_ptr: *mut Tcl_Obj) -> &'a mut i32 {
 unsafe {
-  std::slice::from_raw_parts(obj_ptr as *mut i32, 1)[0]
+  &mut std::slice::from_raw_parts_mut(obj_ptr as *mut i32, 1)[0]
 }
 }
 
