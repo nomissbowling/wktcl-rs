@@ -1,7 +1,7 @@
 //! interp
 //!
 
-use crate::{tcl::*, ext::*};
+use crate::{tcl::*, ext::*, core::EnvInfo};
 
 use utl::i8zp;
 
@@ -35,10 +35,10 @@ pub trait TclInterp {
   /// delete
   fn delete(self);
   /// create
-  fn create(argv0: &str, vp: &Option<(&str, &str)>) ->
+  fn create(ei: &EnvInfo) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
   /// init
-  fn init(self, tk: bool, vp: &Option<(&str, &str)>) ->
+  fn init(self, ei: &EnvInfo, tk: bool) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
   /// tk_mainloop
   fn tk_mainloop(self);
@@ -145,10 +145,11 @@ unsafe {
   }
 
   /// create
-  fn create(argv0: &str, vp: &Option<(&str, &str)>) ->
+  fn create(ei: &EnvInfo) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
     // must set tcl_library in init when copy cdylib to executable directory
-    if let Some((v, p)) = vp {
+    if ei.vp {
+      let (v, p, argv0) = ei.vpa();
       let vn = v.split('.').collect::<String>();
       // .collect::<Vec<_>>().join("");
       // .fold(vec![], |mut a, b| {a.push(b); a}).join("");
@@ -166,7 +167,7 @@ unsafe {
       });
     }
 unsafe {
-    Tcl_FindExecutable(i8zp!(argv0));
+    Tcl_FindExecutable(i8zp!(ei.argv0.as_str()));
     let interp = Tcl_CreateInterp();
     if interp.is_null() { Err("can not create Interpreter".into()) }
     else { Ok(interp) }
@@ -174,10 +175,11 @@ unsafe {
   }
 
   /// init
-  fn init(self, tk: bool, vp: &Option<(&str, &str)>) ->
+  fn init(self, ei: &EnvInfo, tk: bool) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
     // must set tcl_library in init when copy cdylib to executable directory
-    let (v, base_lib, set_tcl_library) = if let Some((v, p)) = vp {
+    let (v, base_lib, set_tcl_library) = if ei.vp {
+      let (v, p, _argv0) = ei.vpa();
       let bl = format!("/{}/lib", p);
       let set_tcl_library = format!("set tcl_library {{{}/tcl{}}}", bl, v);
       (Some(v), Some(bl), Some(set_tcl_library))

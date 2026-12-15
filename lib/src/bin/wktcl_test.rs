@@ -75,25 +75,15 @@ command_result!(interp, 1, objc, objv, wna, {
 pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(tcl_test()?, ()); // same as lib
 
-  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
-  let lib_base: &str = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
-  let vp = &Some((tcl_ver, lib_base));
-
-//  let argv0 = ""; // always auto set argv[0] (depends on the environment)
-  let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
+  let ei = EnvInfo::new(true); // true: set vp, false: skip vp
 /*
-  let pre_interp = TclI::create(argv0, vp); // set vp
-  // let pre_interp = TclI::create(argv0, &None); // skip vp
+  let pre_interp = TclI::create(&ei);
   assert_eq!(pre_interp.is_err(), false);
-  let interp = pre_interp?.init(true, vp)?; // with Tk set vp
-  // let interp = pre_interp?.init(true, &None)?; // with Tk skip vp
+  let interp = pre_interp?.init(&ei, true)?; // with Tk
 */
-  // *must set same vp to init when set vp to create*
-  let interp = TclI::create(argv0, vp)?.init(true, vp)?; // one step Ok with Tk
-  // let interp = TclI::create(argv0, &None)?.init(true, &None)?; // skip vp
-
+  let interp = TclI::create(&ei)?.init(&ei, true)?; // one step Ok with Tk
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
-  assert_eq!(p, argv0); // compare as nativename
+  assert_eq!(p, ei.argv0); // compare as nativename
 
   // add command
 /* // tcl_init_stubs tk_init_stubs only for cdylib
@@ -108,7 +98,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   interp.pkg_provide(pkg, ver)?;
 */
   let ci = format!(r#"set custom_info "$tcl_library\n$tk_library\n{}:{}:{}""#,
-    tcl_ver, pkg, ver);
+    ei.tcl_ver, pkg, ver);
   interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci)?;
 
   let check_o_debug_dict = "[dict create {Hello,} {Tcl} {on} [dict create {Rust} [dict create {tcl} {interpreter}] {world} {!!!}]]";
@@ -301,7 +291,7 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
 
   // result of Tk
   assert_eq!(interp.get_result_obj()?.as_str()?, "");
-  assert_eq!(interp.eval_to_str("file nativename $ef")?, argv0);
+  assert_eq!(interp.eval_to_str("file nativename $ef")?, ei.argv0);
   assert_eq!(interp.eval_to_str("puts $cwd")?, "");
   assert_eq!(interp.eval_to_str("puts $message")?, "");
 

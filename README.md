@@ -26,15 +26,9 @@ use std::{result::Result, error::Error};
 
 fn main() -> Result<(), Box<dyn Error>> {
   // see also lib/src/bin/wktcl_test.rs
-  let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
-/* // to use fixed version and tcl_library path
-  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
-  let lib_base: &str = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
-  let vp = &Some((tcl_ver, lib_base));
-  // *must set same vp to init when set vp to create*
-  let interp = TclI::create(argv0, vp)?.init(true, vp)?; // with Tk set vp
-*/
-  let interp = TclI::create(argv0, &None)?.init(true, &None)?; // with Tk
+  let ei = EnvInfo::new(false); // true: set vp, false: skip vp
+  // set vp: to use fixed version and tcl_library path
+  let interp = TclI::create(&ei)?.init(&ei, true)?; // with Tk
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
   println!("{}", p);
 /* // You can add your custom command created by Rust

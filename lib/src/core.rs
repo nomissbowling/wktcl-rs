@@ -5,6 +5,35 @@ use crate::*;
 
 use std::{result::Result, error::Error};
 
+/// struct EnvInfo
+pub struct EnvInfo<'a> {
+  /// tcl_ver
+  pub tcl_ver: &'a str,
+  /// lib_base
+  pub lib_base: &'a str,
+  /// argv0
+  pub argv0: String,
+  /// vp
+  pub vp: bool
+}
+
+/// impl EnvInfo
+impl EnvInfo<'_> {
+  /// new
+  pub fn new(vp: bool) -> Self {
+    let tcl_ver = env!("CARGO_CUSTOM_TCL_VER"); // at compile
+    let lib_base = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
+//    let argv0 = ""; // always auto set argv[0] (depends on the environment)
+    let argv0 = std::env::args().next().map_or("".to_string(), |a| a); // force
+    EnvInfo{tcl_ver, lib_base, argv0, vp}
+  }
+
+  /// vpa
+  pub fn vpa<'a>(&'a self) -> (&'a str, &'a str, &'a str) {
+    (self.tcl_ver, self.lib_base, self.argv0.as_str())
+  }
+}
+
 /// wdct_test
 pub fn wdct_test() -> Result<(), Box<dyn Error>> {
   let a = "a";
@@ -100,14 +129,10 @@ pub fn wobj_test() -> Result<(), Box<dyn Error>> {
 
 /// tcl_test
 pub fn tcl_test() -> Result<(), Box<dyn Error>> {
-  let tcl_ver: &str = env!("CARGO_CUSTOM_TCL_VER"); // at compile
-  let lib_base: &str = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
-  let vp = &Some((tcl_ver, lib_base));
-
-  let argv0 = &std::env::args().next().map_or("".to_string(), |a| a); // force
-  let interp = TclI::create(argv0, vp)?.init(true, vp)?;
+  let ei = EnvInfo::new(true); // true: set vp, false: skip vp
+  let interp = TclI::create(&ei)?.init(&ei, true)?; // with Tk
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
-  assert_eq!(p, argv0); // compare as nativename
+  assert_eq!(p, ei.argv0); // compare as nativename
 
   let i = TclObj::from_i32(i32::MAX)?;
   assert_eq!(i.as_i32(interp)?, i32::MAX);
