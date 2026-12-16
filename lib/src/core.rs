@@ -7,30 +7,35 @@ use std::{result::Result, error::Error};
 
 /// struct EnvInfo
 pub struct EnvInfo<'a> {
-  /// tcl_ver
-  pub tcl_ver: &'a str,
-  /// lib_base
-  pub lib_base: &'a str,
+  /// (tcl_ver, lib_base) at compile time
+  pub vp: Option<(&'a str, &'a str)>,
   /// argv0
-  pub argv0: String,
-  /// vp
-  pub vp: bool
+  pub argv0: String
 }
 
 /// impl EnvInfo
-impl EnvInfo<'_> {
+impl<'a> EnvInfo<'a> {
   /// new
   pub fn new(vp: bool) -> Self {
-    let tcl_ver = env!("CARGO_CUSTOM_TCL_VER"); // at compile
-    let lib_base = env!("CARGO_CUSTOM_LIB_BASE"); // at compile
 //    let argv0 = ""; // always auto set argv[0] (depends on the environment)
     let argv0 = std::env::args().next().map_or("".to_string(), |a| a); // force
-    EnvInfo{tcl_ver, lib_base, argv0, vp}
+    EnvInfo{vp: if !vp { None } else { // at compile time
+        Some((env!("CARGO_CUSTOM_TCL_VER"), env!("CARGO_CUSTOM_LIB_BASE")))
+      }, argv0}
   }
 
   /// vpa
-  pub fn vpa<'a>(&'a self) -> (&'a str, &'a str, &'a str) {
-    (self.tcl_ver, self.lib_base, self.argv0.as_str())
+  pub fn vpa(&'a self) -> (&'a Option<(&'a str, &'a str)>, &'a str) {
+    (&self.vp, self.argv0.as_str())
+  }
+
+  /// get
+  pub fn get(&self, k: &str) -> String {
+    self.vp.map_or("undefined".into(), |(tcl_ver, lib_base)| match k {
+      "tcl_ver" => tcl_ver.into(),
+      "lib_base" => lib_base.into(),
+      _ => format!("EnvInfo has no key: {{{}}}", k)
+      })
   }
 }
 

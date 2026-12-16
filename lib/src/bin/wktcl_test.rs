@@ -98,7 +98,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   interp.pkg_provide(pkg, ver)?;
 */
   let ci = format!(r#"set custom_info "$tcl_library\n$tk_library\n{}:{}:{}""#,
-    ei.tcl_ver, pkg, ver);
+    ei.get("tcl_ver"), pkg, ver);
   interp.eval_to_obj_ex(TCL_EVAL_GLOBAL, &ci)?;
 
   let check_o_debug_dict = "[dict create {Hello,} {Tcl} {on} [dict create {Rust} [dict create {tcl} {interpreter}] {world} {!!!}]]";
