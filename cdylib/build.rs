@@ -75,7 +75,7 @@ fn main() {
     }
   });
 //pkg_meta_env.iter().for_each(|(k, v)| println!("cargo:warning={}={}", k, v));
-  if env::var("DOCS_RS").is_ok() { return; }
+
 /*
   let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_or("".to_string(), |v| v);
   if manifest_dir.contains("target/package")
@@ -104,6 +104,9 @@ fn main() {
   let local_lib_dir = Path::new(&local_lib_dir_holder);
   let (i, o) = if flg {("", "lib")} else {("lib", "a")};
   let lib_filename = format!("{}{}.{}", i, lib_names[0], o);
+
+  if env::var("DOCS_RS").is_ok() { return; }
+
   let link_dir = if local_lib_dir.join(&lib_filename).exists() {
 //println!("cargo:warning=found=[{}] in [{:?}]", lib_filename, local_lib_dir);
     local_lib_dir.display() // for local real path
