@@ -10,12 +10,22 @@ pub use lst::*;
 pub mod dct;
 pub use dct::*;
 
+use std::{result::Result, error::Error};
+
 use indexmap::IndexMap;
+
+/// ParseInfo
+pub struct ParseInfo<'a> {
+  /// scheme
+  pub scheme: &'a str,
+  /// pos
+  pub pos: usize
+}
 
 /// WObj
 pub enum WObj {
   /// Dict scheme: {..}
-  WDct(IndexMap<String, WObj>),
+  WDct(Box<IndexMap<String, WObj>>),
   /// List scheme: [..]
   WLst(Vec<WObj>),
   /// i64 scheme: w
@@ -75,8 +85,8 @@ impl PartialEq for WObj {
 /// impl WObj
 impl WObj {
   /// parse
-  pub fn parse(scheme: &str, o: WObj) -> Self {
-    Self::from(Some(())) // not implement
+  pub fn parse(_o: TclObj, _pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
+    Ok(Self::from(Some(()))) // not implement
   }
 
   /// scheme
@@ -99,7 +109,7 @@ impl WObj {
 impl From<IndexMap<String, WObj>> for WObj {
   /// from
   fn from(md: IndexMap<String, WObj>) -> Self {
-    WObj::WDct(md)
+    WObj::WDct(Box::new(md))
   }
 }
 
@@ -107,7 +117,7 @@ impl From<IndexMap<String, WObj>> for WObj {
 impl From<Option<()>> for WObj {
   /// from
   fn from(_ed: Option<()>) -> Self {
-    WObj::WDct(IndexMap::<String, WObj>::new())
+    WObj::WDct(Box::new(IndexMap::<String, WObj>::new()))
   }
 }
 
@@ -118,7 +128,7 @@ impl From<Vec<(String, WObj)>> for WObj {
     WObj::WDct({
       let mut im = IndexMap::<String, WObj>::new();
       vd.into_iter().for_each(|(k, v)| { im.entry(k).or_insert(v); });
-      im
+      Box::new(im)
     })
   }
 }
