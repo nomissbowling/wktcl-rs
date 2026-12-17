@@ -58,13 +58,11 @@ fn pre_fetch(u: &str, b: &str, f: &str, v: &str, d: &str) -> Vec<String> {
   r
 }
 
-fn main() {
-  println!("cargo:rerun-if-changed=build.rs");
-  println!("cargo:rerun-if-changed=Cargo.toml");
+fn get_pkg_meta_env(customs: Vec<&str>) -> HashMap::<String, String> {
+  println!("cargo:rerun-if-changed=Cargo.toml"); // for update pkg_meta_env
   let mut pkg_meta_env = HashMap::<String, String>::new();
   let cargo_toml = fs::read_to_string("Cargo.toml").expect("Cargo.toml");
   let pcargo: toml::Value = toml::from_str(&cargo_toml).expect("parse Cargo");
-  let customs = vec!["tcl_ver", "lib_ver"];
   customs.iter().for_each(|&k| {
     let custom = format!("custom_{}", k);
     let ucustom = custom.to_uppercase();
@@ -75,7 +73,56 @@ fn main() {
     }
   });
 //pkg_meta_env.iter().for_each(|(k, v)| println!("cargo:warning={}={}", k, v));
+  pkg_meta_env
+}
 
+fn get_target_flag() -> bool {
+  // not cfg!(target_os = "windows") nor cfg!(target_env = "msvc")
+  let _target_os = env::var("CARGO_CFG_TARGET_OS").map_or("windows".to_string(), |v| v);
+  let target_env = env::var("CARGO_CFG_TARGET_ENV").map_or("msvc".to_string(), |v| v);
+  // let flg = target_os == "windows";
+  let flg = target_env == "msvc";
+  // let flg = target_os == "windows" && target_env == "msvc";
+  flg
+}
+
+struct LibsInfo<'a> {
+  url_base: &'a str,
+  lib_ver: &'a str,
+  lib_base: String,
+  lib_names: Vec<String>,
+  fio: (&'a str, &'a str),
+  local_lib_dir_holder: String
+}
+
+impl<'a> LibsInfo<'a> {
+  fn new(flg: bool, pkg_meta_env: &'a HashMap::<String, String>) ->
+    LibsInfo<'a> {
+    let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
+    let lib_ver = pkg_meta_env.get("custom_lib_ver").map_or("8.6.14", |v| v);
+//println!("cargo:warning=lib_ver={}", lib_ver);
+    let ver_nums = lib_ver.split('.').collect::<Vec<_>>();
+    let vn = format!("{}{}", ver_nums[0], ver_nums[1]);
+    let lib_base = format!("tcltk{}", vn); // "ActiveTcl";
+//println!("cargo:warning=lib_base={}", lib_base);
+    println!("cargo:rustc-env=CARGO_{}={}", "CUSTOM_LIB_BASE", lib_base); // **
+    let lib_names = [("tcl", "t"), ("tk", "t")].into_iter().map(|(a, b)|
+      format!("{}{}{}", a, vn, b)).collect::<Vec<_>>();
+    let fio = if flg {("", "lib")} else {("lib", "a")};
+    let local_lib_dir_holder = format!(r"\{}\lib", lib_base);
+    LibsInfo{url_base, lib_ver, lib_base, lib_names, fio, local_lib_dir_holder}
+  }
+  fn mk_lib_filename(&self, n: &str) -> String {
+    format!("{}{}.{}", self.fio.0, n, self.fio.1)
+  }
+}
+
+fn main() {
+  println!("cargo:rerun-if-changed=build.rs"); // call this at first
+  let pkg_meta_env = get_pkg_meta_env(vec!["tcl_ver", "lib_ver"]); // at second
+  let li = LibsInfo::new(get_target_flag(), &pkg_meta_env); // at third
+  let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
+  if env::var("DOCS_RS").is_ok() { return; }
 /*
   let manifest_dir = env::var("CARGO_MANIFEST_DIR").map_or("".to_string(), |v| v);
   if manifest_dir.contains("target/package")
@@ -83,57 +130,35 @@ fn main() {
     return; // skip build when cargo publish or cargo package
   }
 */
-  // not cfg!(target_os = "windows") nor cfg!(target_env = "msvc")
-  let _target_os = env::var("CARGO_CFG_TARGET_OS").map_or("windows".to_string(), |v| v);
-  let target_env = env::var("CARGO_CFG_TARGET_ENV").map_or("msvc".to_string(), |v| v);
-  // let flg = target_os == "windows";
-  let flg = target_env == "msvc";
-  // let flg = target_os == "windows" && target_env == "msvc";
-  let out_dir = PathBuf::from(env::var("OUT_DIR").map_or("/tmp".to_string(), |p| p));
-  let url_base = "https://github.com/nomissbowling/wktcl-rs/raw";
-  let lib_ver = pkg_meta_env.get("custom_lib_ver").map_or("8.6.14", |v| v);
-//println!("cargo:warning=lib_ver={}", lib_ver);
-  let ver_nums = lib_ver.split('.').collect::<Vec<_>>();
-  let vn = format!("{}{}", ver_nums[0], ver_nums[1]);
-  let lib_base = &format!("tcltk{}", vn); // "ActiveTcl";
-//println!("cargo:warning=lib_base={}", lib_base);
-  println!("cargo:rustc-env=CARGO_{}={}", "CUSTOM_LIB_BASE", lib_base); // ***
-  let lib_names = [("tcl", "t"), ("tk", "t")].into_iter().map(|(a, b)|
-    format!("{}{}{}", a, vn, b)).collect::<Vec<_>>();
-  let local_lib_dir_holder = format!(r"\{}\lib", lib_base);
-  let local_lib_dir = Path::new(&local_lib_dir_holder);
-  let (i, o) = if flg {("", "lib")} else {("lib", "a")};
-  let lib_filename = format!("{}{}.{}", i, lib_names[0], o);
-
-  if env::var("DOCS_RS").is_ok() { return; }
-
+  let local_lib_dir = Path::new(&li.local_lib_dir_holder);
+  let lib_filename = li.mk_lib_filename(&li.lib_names[0]);
   let link_dir = if local_lib_dir.join(&lib_filename).exists() {
 //println!("cargo:warning=found=[{}] in [{:?}]", lib_filename, local_lib_dir);
     local_lib_dir.display() // for local real path
   } else {
-lib_names.iter().for_each(|libn| {
-    let lib_filename = format!("{}{}.{}", i, libn, o);
-    let dst = out_dir.join(&lib_filename);
+    li.lib_names.iter().for_each(|libn| {
+      let lib_filename = li.mk_lib_filename(libn);
+      let dst = out_dir.join(&lib_filename);
 //println!("cargo:warning=search=[{}] in [{:?}]", lib_filename, out_dir);
-    if !dst.exists() {
+      if !dst.exists() {
 /*
-      let target = env::var("TARGET").expect("TARGET");
-      let url = format!("https://github.com{}-{}", target, lib_filename);
+        let target = env::var("TARGET").expect("TARGET");
+        let url = format!("https://github.com{}-{}", target, lib_filename);
 */
-      let d = "refs/heads/master";
-      let id = pre_fetch(
-        &format!("{}/{}/resource/{}", url_base, d, "pickup.txt"),
-        lib_base, &lib_filename, lib_ver, d);
-      let url = format!("{}/{}/tcltk/{}/lib/{}",
-        url_base, id[0], lib_base, lib_filename);
-      pickup(&url, true, &dst).expect("pickup");
-    }
-});
+        let d = "refs/heads/master";
+        let id = pre_fetch(
+          &format!("{}/{}/resource/{}", li.url_base, d, "pickup.txt"),
+          &li.lib_base, &lib_filename, li.lib_ver, d);
+        let url = format!("{}/{}/tcltk/{}/lib/{}",
+          li.url_base, id[0], li.lib_base, lib_filename);
+        pickup(&url, true, &dst).expect("pickup");
+      }
+    });
     out_dir.display()
   };
 //println!("cargo:warning=link_dir={}", link_dir);
   println!("cargo:rustc-link-search=native={}", link_dir);
-  lib_names.iter().for_each(|libn| {
+  li.lib_names.iter().for_each(|libn| {
 //println!("cargo:warning=libn={}", libn);
     println!("cargo:rustc-link-lib=dylib={}", libn); // =dylib= or =static=
   });

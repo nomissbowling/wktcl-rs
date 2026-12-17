@@ -148,9 +148,7 @@ unsafe {
   fn create(ei: &EnvInfo) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
     // must set tcl_library in init when copy cdylib to executable directory
-    match ei.vpa() {
-    (&None, _argv0) => {},
-    (&Some((v, p)), argv0) => {
+    if let (&Some((v, p)), argv0) = ei.vpa() {
       let vn = v.split('.').collect::<String>();
       // .collect::<Vec<_>>().join("");
       // .fold(vec![], |mut a, b| {a.push(b); a}).join("");
@@ -166,7 +164,7 @@ unsafe {
           let _ = std::fs::copy(src, dst); // suppress failure
         });
       });
-    }}
+    }
 unsafe {
     Tcl_FindExecutable(i8zp!(ei.argv0.as_str()));
     let interp = Tcl_CreateInterp();
@@ -179,13 +177,13 @@ unsafe {
   fn init(self, ei: &EnvInfo, tk: bool) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
     // must set tcl_library in init when copy cdylib to executable directory
-    let (v, base_lib, set_tcl_library) = match ei.vpa() {
-    (&None, _argv0) => (None, None, None),
-    (&Some((v, p)), _argv0) => {
+    let (v, base_lib, set_tcl_library) = if let (&Some((v, p)), _) = ei.vpa() {
       let bl = format!("/{}/lib", p);
       let set_tcl_library = format!("set tcl_library {{{}/tcl{}}}", bl, v);
       (Some(v), Some(bl), Some(set_tcl_library))
-    }};
+    } else {
+      (None, None, None)
+    };
     if let Some(set_tcl_library) = set_tcl_library {
       self.eval_to_obj_ex(TCL_EVAL_GLOBAL, &set_tcl_library)?;
     }
