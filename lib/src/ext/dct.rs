@@ -65,6 +65,7 @@ pub trait TclPairs {
   /// get
   fn get(self, interp: *mut Tcl_Interp, k: &str) ->
     Result<TclObj, Box<dyn Error>>;
+  /// put
   fn put(self, interp: *mut Tcl_Interp, k: &str, o: TclObj) ->
     Result<(), Box<dyn Error>>;
   /// to_string_dict_care_nested

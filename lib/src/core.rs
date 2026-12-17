@@ -5,7 +5,7 @@ use crate::*;
 
 use std::{result::Result, error::Error};
 
-/// struct EnvInfo
+/// EnvInfo
 pub struct EnvInfo<'a> {
   /// (tcl_ver, lib_base) at compile time
   pub vp: Option<(&'a str, &'a str)>,

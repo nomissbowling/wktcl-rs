@@ -22,6 +22,18 @@ pub struct ParseInfo<'a> {
   pub pos: usize
 }
 
+/// impl ParseInfo
+impl<'a> ParseInfo<'a> {
+  /// new
+  pub fn new(scheme: &'a str) -> Self { ParseInfo{scheme, pos: 0} }
+
+  /// pop
+  pub fn pop(&mut self) -> Option<char> {
+    if self.pos >= self.scheme.len() { None }
+    else { let p = self.pos; self.pos += 1; self.scheme.chars().nth(p) }
+  }
+}
+
 /// WObj
 pub enum WObj {
   /// Dict scheme: {..}
@@ -85,7 +97,7 @@ impl PartialEq for WObj {
 /// impl WObj
 impl WObj {
   /// parse
-  pub fn parse(_o: TclObj, _pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
+  pub fn parse(o: TclObj, pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
     Ok(Self::from(Some(()))) // not implement
   }
 
