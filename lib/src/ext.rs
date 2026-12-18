@@ -114,12 +114,11 @@ impl WObj {
           |lst| { // lst as dct
             let mut v = Vec::<(String, WObj)>::new();
             for i in 0..sz {
-              let (k, s) = (
-                lst.as_str(i * 2).map_or_else(|e| e.to_string(), |s| s.to_string()),
-                lst[i * 2 + 1]);
-              match Self::fetch(s, pi) {
-              Err(e) => { return Err(
-                format!("{}: [{}]", e, i).into()); }, // not suppress failure
+              let (k, s) = match lst.as_str(i * 2) { // not suppress failure
+                Err(e) => { return Err(format!("{}: k{{{}}}", e, i).into()); },
+                Ok(k) => (k.to_string(), lst[i * 2 + 1])};
+              match Self::fetch(s, pi) { // not suppress failure
+              Err(e) => { return Err(format!("{}: {{{}}}", e, i).into()); },
               Ok(p) => v.push((k, p))
               }
             }
@@ -141,9 +140,8 @@ impl WObj {
           |lst| {
             let mut v = Vec::<WObj>::new();
             for i in 0..sz {
-              match Self::fetch(lst[i], pi) {
-              Err(e) => { return Err(
-                format!("{}: [{}]", e, i).into()); }, // not suppress failure
+              match Self::fetch(lst[i], pi) { // not suppress failure
+              Err(e) => { return Err(format!("{}: [{}]", e, i).into()); },
               Ok(p) => v.push(p)
               }
             }
@@ -187,6 +185,46 @@ impl WObj {
     WObj::Wi64(_w) => "w".into(),
     WObj::Wi32(_i) => "i".into(),
     WObj::WStr(_s) => "s".into()
+    }
+  }
+
+  /// as_dct
+  pub fn as_dct(self) -> Result<Box<IndexMap<String, WObj>>, Box<dyn Error>> {
+    match self {
+    WObj::WDct(dct) => Ok(dct),
+    _ => Err("not WDct".into())
+    }
+  }
+
+  /// as_lst
+  pub fn as_lst(self) -> Result<Vec<WObj>, Box<dyn Error>> {
+    match self {
+    WObj::WLst(lst) => Ok(lst),
+    _ => Err("not WLst".into())
+    }
+  }
+
+  /// as_w64
+  pub fn as_w64(self) -> Result<i64, Box<dyn Error>> {
+    match self {
+    WObj::Wi64(w) => Ok(w),
+    _ => Err("not Wi64".into())
+    }
+  }
+
+  /// as_i32
+  pub fn as_i32(self) -> Result<i32, Box<dyn Error>> {
+    match self {
+    WObj::Wi32(i) => Ok(i),
+    _ => Err("not Wi32".into())
+    }
+  }
+
+  /// as_str
+  pub fn as_str(self) -> Result<String, Box<dyn Error>> {
+    match self {
+    WObj::WStr(s) => Ok(s),
+    _ => Err("not WStr".into())
     }
   }
 }
