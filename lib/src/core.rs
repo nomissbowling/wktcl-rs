@@ -139,16 +139,42 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   let p = interp.eval_to_str("file nativename [info nameofexecutable]")?;
   assert_eq!(p, ei.argv0); // compare as nativename
 
-  let i = TclObj::from_i32(i32::MAX)?;
-  assert_eq!(i.as_i32(interp)?, i32::MAX);
-  let w = TclObj::from_i64(i64::MAX)?;
-  assert_eq!(w.as_i64(interp)?, i64::MAX);
-  let s = TclObj::from_str("a {b {c d} e f} g")?;
-  assert_eq!(s.as_str()?, "a {b {c d} e f} g");
   let d = TclDict::new()?;
   assert_eq!(format!("{}", TclDct(&d, interp)), "{}");
   let l = TclList::new()?;
   assert_eq!(format!("{}", TclLst(l.to_list(interp)?, interp)), "{}");
+  let w = TclObj::from_i64(i64::MAX)?;
+  assert_eq!(w.as_i64(interp)?, i64::MAX);
+  let i = TclObj::from_i32(i32::MAX)?;
+  assert_eq!(i.as_i32(interp)?, i32::MAX);
+  let r = "a {b {c d} e f} g";
+  let s = TclObj::from_str(r)?;
+  assert_eq!(s.as_str()?, r);
+
+  let scheme_s = b"s";
+  let parse_s = WObj::parse(s, &mut ParseInfo::new(scheme_s, interp))?;
+  assert_eq!(parse_s.scheme().as_bytes(), scheme_s);
+  assert_eq!(parse_s, r.into());
+
+  let scheme_el = b"[]";
+  let parse_el = WObj::parse(l, &mut ParseInfo::new(scheme_el, interp))?;
+  assert_eq!(parse_el.scheme().as_bytes(), scheme_el);
+  assert_eq!(parse_el, WObj::from(()));
+
+  let scheme_ed = b"{}";
+  let parse_ed = WObj::parse(d, &mut ParseInfo::new(scheme_ed, interp))?;
+  assert_eq!(parse_ed.scheme().as_bytes(), scheme_ed);
+  assert_eq!(parse_ed, WObj::from(Some(())));
+
+  let scheme_l = b"[s[s[ss]ss]s]";
+  let parse_l = WObj::parse(s, &mut ParseInfo::new(scheme_l, interp))?;
+  assert_eq!(parse_l.scheme().as_bytes(), scheme_l);
+  assert_eq!(parse_l, format!("{{{}}}", r).into());
+
+  let scheme_d = b"[s{{s}s}s]";
+  let parse_d = WObj::parse(s, &mut ParseInfo::new(scheme_d, interp))?;
+  assert_eq!(parse_d.scheme().as_bytes(), scheme_d);
+  assert_eq!(parse_d, format!("{{{}}}", r).into());
 
   assert_eq!(*ref_count_mut(d), 0);
   let v = TclObj::from_str("z")?;

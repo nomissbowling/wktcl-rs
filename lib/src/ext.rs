@@ -17,20 +17,24 @@ use indexmap::IndexMap;
 /// ParseInfo
 pub struct ParseInfo<'a> {
   /// scheme
-  pub scheme: &'a str,
+  pub scheme: &'a [u8],
   /// pos
-  pub pos: usize
+  pub pos: usize,
+  /// interp
+  pub interp: TclI
 }
 
 /// impl ParseInfo
 impl<'a> ParseInfo<'a> {
   /// new
-  pub fn new(scheme: &'a str) -> Self { ParseInfo{scheme, pos: 0} }
+  pub fn new(scheme: &'a [u8], interp: TclI) -> Self {
+    ParseInfo{scheme, pos: 0, interp}
+  }
 
   /// pop
-  pub fn pop(&mut self) -> Option<char> {
+  pub fn pop(&mut self) -> Option<u8> {
     if self.pos >= self.scheme.len() { None }
-    else { let p = self.pos; self.pos += 1; self.scheme.chars().nth(p) }
+    else { let p = self.pos; self.pos += 1; Some(self.scheme[p]) }
   }
 }
 
@@ -96,9 +100,79 @@ impl PartialEq for WObj {
 
 /// impl WObj
 impl WObj {
+  /// fetch (called from 'parse': must not call 'fetch' directly)
+  pub fn fetch(o: TclObj, pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
+    match pi.pop() {
+    None => Err("unexpected end of scheme".into()),
+    Some(b'{') => {
+      o.is_dict(pi.interp).map_or_else(
+      |e| Err(format!("expect dict: {}", e).into()), // not suppress failure
+      |(isd, sz)| {
+        if isd {
+          o.to_list(pi.interp).map_or_else(
+          |e| Err(format!("to_dict: {}", e).into()), // not suppress failure
+          |lst| { // lst as dct
+            let mut v = Vec::<(String, WObj)>::new();
+            for i in 0..sz {
+              let (k, s) = (
+                lst.as_str(i * 2).map_or_else(|e| e.to_string(), |s| s.to_string()),
+                lst[i * 2 + 1]);
+              match Self::fetch(s, pi) {
+              Err(e) => { return Err(
+                format!("{}: [{}]", e, i).into()); }, // not suppress failure
+              Ok(p) => v.push((k, p))
+              }
+            }
+            if Some(b'}') == pi.pop() { Ok(v.into()) }
+            else { Err("invalid length (or not found b'}')".into()) }
+          })
+        } else {
+          Err("expect dict".into())
+        }
+      })
+    },
+    Some(b'[') => {
+      o.is_list(pi.interp).map_or_else(
+      |e| Err(format!("expect list: {}", e).into()), // not suppress failure
+      |(isl, sz)| {
+        if isl {
+          o.to_list(pi.interp).map_or_else(
+          |e| Err(format!("to_list: {}", e).into()), // not suppress failure
+          |lst| {
+            let mut v = Vec::<WObj>::new();
+            for i in 0..sz {
+              match Self::fetch(lst[i], pi) {
+              Err(e) => { return Err(
+                format!("{}: [{}]", e, i).into()); }, // not suppress failure
+              Ok(p) => v.push(p)
+              }
+            }
+            if Some(b']') == pi.pop() { Ok(v.into()) }
+            else { Err("invalid length (or not found b']')".into()) }
+          })
+        } else {
+          Err("expect list".into())
+        }
+      })
+    },
+    Some(b'w') => Ok(Self::Wi64(o.as_i64(pi.interp)?)),
+    Some(b'i') => Ok(Self::Wi32(o.as_i32(pi.interp)?)),
+    Some(b's') => Ok(Self::from(o)),
+    Some(b) if b == b']' || b == b'}' =>
+      Err(format!("unexpected b'{}'", b as char).into()),
+    Some(b) => Err(format!("unknown kind of b'{}'", b as char).into())
+    }
+  }
+
   /// parse
   pub fn parse(o: TclObj, pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
-    Ok(Self::from(Some(()))) // not implement
+    Self::fetch(o, pi).map_or_else(
+    |e| Err(e),
+    |r| {
+      if pi.pos == pi.scheme.len() { Ok(r) }
+      else { Err(format!("too much/few scheme: pos {} in `{}`",
+        pi.pos, String::from_utf8(pi.scheme.to_vec())?).into()) }
+    })
   }
 
   /// scheme
