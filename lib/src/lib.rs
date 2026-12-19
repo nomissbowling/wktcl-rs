@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wktcl/0.0.37")]
+#![doc(html_root_url = "https://docs.rs/wktcl/0.0.38")]
 //! wktcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]

@@ -14,6 +14,39 @@ use std::{result::Result, error::Error};
 
 use indexmap::IndexMap;
 
+/// macro
+#[macro_export]
+macro_rules! into_type {
+  ($self: ident, $e: ident :: $t: ident) => {
+    match $self {
+    $e::$t(o) => Ok(o),
+    _ => Err($self.err(stringify!($t)))
+    }
+  };
+}
+// pub into_type;
+
+/// trait Constructor
+pub trait Constructor {
+  /// new
+  fn new() -> Self;
+  /// new_boxed
+  fn new_boxed() -> Box<Self> where Self: Sized {
+    Box::new(Self::new())
+  }
+}
+
+/// type WDctMap
+pub type WDctMap = IndexMap<String, WObj>;
+
+/// impl Constructor for WDctMap
+impl Constructor for WDctMap {
+  /// new
+  fn new() -> Self {
+    IndexMap::<String, WObj>::new()
+  }
+}
+
 /// ParseInfo
 pub struct ParseInfo<'a> {
   /// scheme
@@ -41,7 +74,7 @@ impl<'a> ParseInfo<'a> {
 /// WObj
 pub enum WObj {
   /// Dict scheme: {..}
-  WDct(Box<IndexMap<String, WObj>>),
+  WDct(Box<WDctMap>),
   /// List scheme: [..]
   WLst(Vec<WObj>),
   /// i64 scheme: w
@@ -188,51 +221,41 @@ impl WObj {
     }
   }
 
-  /// as_dct
-  pub fn as_dct(self) -> Result<Box<IndexMap<String, WObj>>, Box<dyn Error>> {
-    match self {
-    WObj::WDct(dct) => Ok(dct),
-    _ => Err("not WDct".into())
-    }
+  /// d
+  pub fn d<'a>(&'a self) -> Result<&'a Box<WDctMap>, Box<dyn Error>> {
+    into_type!(self, WObj::WDct)
   }
 
-  /// as_lst
-  pub fn as_lst(self) -> Result<Vec<WObj>, Box<dyn Error>> {
-    match self {
-    WObj::WLst(lst) => Ok(lst),
-    _ => Err("not WLst".into())
-    }
+  /// l
+  pub fn l<'a>(&'a self) -> Result<&'a Vec<WObj>, Box<dyn Error>> {
+    into_type!(self, WObj::WLst)
   }
 
-  /// as_w64
-  pub fn as_w64(self) -> Result<i64, Box<dyn Error>> {
-    match self {
-    WObj::Wi64(w) => Ok(w),
-    _ => Err("not Wi64".into())
-    }
+  /// w
+  pub fn w<'a>(&'a self) -> Result<&'a i64, Box<dyn Error>> {
+    into_type!(self, WObj::Wi64)
   }
 
-  /// as_i32
-  pub fn as_i32(self) -> Result<i32, Box<dyn Error>> {
-    match self {
-    WObj::Wi32(i) => Ok(i),
-    _ => Err("not Wi32".into())
-    }
+  /// i
+  pub fn i<'a>(&'a self) -> Result<&'a i32, Box<dyn Error>> {
+    into_type!(self, WObj::Wi32)
   }
 
-  /// as_str
-  pub fn as_str(self) -> Result<String, Box<dyn Error>> {
-    match self {
-    WObj::WStr(s) => Ok(s),
-    _ => Err("not WStr".into())
-    }
+  /// s
+  pub fn s<'a>(&'a self) -> Result<&'a String, Box<dyn Error>> {
+    into_type!(self, WObj::WStr)
+  }
+
+  /// err
+  pub fn err(&self, t: &str) -> Box<dyn Error> {
+    format!("not {}: {}", t, self).into()
   }
 }
 
-/// trait From IndexMap<String, WObj> for WObj WDct (care nest)
-impl From<IndexMap<String, WObj>> for WObj {
+/// trait From WDctMap for WObj WDct (care nest)
+impl From<WDctMap> for WObj {
   /// from
-  fn from(md: IndexMap<String, WObj>) -> Self {
+  fn from(md: WDctMap) -> Self {
     WObj::WDct(Box::new(md))
   }
 }
@@ -241,7 +264,7 @@ impl From<IndexMap<String, WObj>> for WObj {
 impl From<Option<()>> for WObj {
   /// from
   fn from(_ed: Option<()>) -> Self {
-    WObj::WDct(Box::new(IndexMap::<String, WObj>::new()))
+    WObj::WDct(WDctMap::new_boxed())
   }
 }
 
@@ -250,7 +273,7 @@ impl From<Vec<(String, WObj)>> for WObj {
   /// from
   fn from(vd: Vec<(String, WObj)>) -> Self {
     WObj::WDct({
-      let mut im = IndexMap::<String, WObj>::new();
+      let mut im = WDctMap::new();
       vd.into_iter().for_each(|(k, v)| { im.entry(k).or_insert(v); });
       Box::new(im)
     })
@@ -274,7 +297,7 @@ impl From<TclDct<'_>> for WObj {
     match dct.0.search_first(dct.1) {
     Err(e) => Self::from(format!("{{{}}}", e)), // not suppress failure (WObj::WStr)
     Ok((mut ss, mut k, mut o)) => {
-      let mut r = IndexMap::<String, WObj>::new();
+      let mut r = WDctMap::new();
       while !ss.is_done() {
         let (key, obj) = match o.is_dict(dct.1) {
         Err(e) => { // not suppress failure (insert <"_", WObj::WStr>),
