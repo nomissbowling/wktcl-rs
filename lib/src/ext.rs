@@ -14,9 +14,9 @@ use std::{result::Result, error::Error};
 
 use indexmap::IndexMap;
 
-/// macro
+/// apply_type macro
 #[macro_export]
-macro_rules! into_type {
+macro_rules! apply_type {
   ($self: ident, $e: ident :: $t: ident) => {
     match $self {
     $e::$t(o) => Ok(o),
@@ -24,7 +24,7 @@ macro_rules! into_type {
     }
   };
 }
-// pub into_type;
+// pub apply_type;
 
 /// trait Constructor
 pub trait Constructor {
@@ -36,11 +36,11 @@ pub trait Constructor {
   }
 }
 
-/// type WDctMap
-pub type WDctMap = IndexMap<String, WObj>;
+/// type WOMap
+pub type WOMap = IndexMap<String, WObj>;
 
-/// impl Constructor for WDctMap
-impl Constructor for WDctMap {
+/// impl Constructor for WOMap
+impl Constructor for WOMap {
   /// new
   fn new() -> Self {
     IndexMap::<String, WObj>::new()
@@ -74,7 +74,7 @@ impl<'a> ParseInfo<'a> {
 /// WObj
 pub enum WObj {
   /// Dict scheme: {..}
-  WDct(Box<WDctMap>),
+  WDct(Box<WOMap>),
   /// List scheme: [..]
   WLst(Vec<WObj>),
   /// i64 scheme: w
@@ -133,10 +133,11 @@ impl PartialEq for WObj {
 
 /// impl WObj
 impl WObj {
-  /// fetch (called from 'parse': must not call 'fetch' directly)
+  /// fetch: must not call 'fetch' directly
+  /// (called from 'fetch_list' or 'parse')
   pub fn fetch(o: TclObj, pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
     match pi.pop() {
-    None => Err("unexpected end of scheme".into()),
+    None => Err(Self::parse_none_err()),
     Some(b'{') => {
       o.is_dict(pi.interp).map_or_else(
       |e| Err(format!("expect dict: {}", e).into()), // not suppress failure
@@ -166,19 +167,13 @@ impl WObj {
     Some(b'[') => {
       o.is_list(pi.interp).map_or_else(
       |e| Err(format!("expect list: {}", e).into()), // not suppress failure
-      |(isl, sz)| {
+      |(isl, _sz)| {
         if isl {
           o.to_list(pi.interp).map_or_else(
           |e| Err(format!("to_list: {}", e).into()), // not suppress failure
           |lst| {
-            let mut v = Vec::<WObj>::new();
-            for i in 0..sz {
-              match Self::fetch(lst[i], pi) { // not suppress failure
-              Err(e) => { return Err(format!("{}: [{}]", e, i).into()); },
-              Ok(p) => v.push(p)
-              }
-            }
-            if Some(b']') == pi.pop() { Ok(v.into()) }
+            let v = Self::fetch_list(lst, pi)?; // avoid side effects (care pi)
+            if Some(b']') == pi.pop() { Ok(v) }
             else { Err("invalid length (or not found b']')".into()) }
           })
         } else {
@@ -195,15 +190,55 @@ impl WObj {
     }
   }
 
+  /// fetch_list: must not call 'fetch_list' directly
+  /// (called from 'fetch' or 'parse_lst')
+  pub fn fetch_list(lst: &TclList, pi: &mut ParseInfo) ->
+    Result<Self, Box<dyn Error>> {
+    let mut v = Vec::<WObj>::new();
+    let sz = lst.len();
+    for i in 0..sz {
+      match Self::fetch(lst[i], pi) { // not suppress failure
+      Err(e) => { return Err(format!("{}: [{}]", e, i).into()); },
+      Ok(p) => v.push(p)
+      }
+    }
+    Ok(v.into())
+  }
+
+  /// parse_none_err
+  pub fn parse_none_err() -> Box<dyn Error> {
+    "unexpected end of scheme".into()
+  }
+
+  /// parse_check_len
+  pub fn parse_check_len(r: Self, pi: &mut ParseInfo) ->
+    Result<Self, Box<dyn Error>> {
+    if pi.pos == pi.scheme.len() { Ok(r) }
+    else { Err(format!("too much/few scheme: pos {} in '{}'",
+      pi.pos, String::from_utf8(pi.scheme.to_vec())?).into()) }
+  }
+
+  /// parse_list
+  pub fn parse_list(lst: &TclList, pi: &mut ParseInfo) ->
+    Result<Self, Box<dyn Error>> {
+    match pi.pop() {
+    None => Err(Self::parse_none_err()),
+    Some(b'[') => {
+      let r = Self::fetch_list(lst, pi)?; // avoid side effects (care pi)
+      match pi.pop() {
+      None => Err(Self::parse_none_err()),
+      Some(b']') => Self::parse_check_len(r, pi),
+      Some(b) => Err(format!("must end with b']' not b'{}'", b as char).into())
+      }
+    },
+    Some(b) => Err(format!("must start with b'[' not b'{}'", b as char).into())
+    }
+  }
+
   /// parse
   pub fn parse(o: TclObj, pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
-    Self::fetch(o, pi).map_or_else(
-    |e| Err(e),
-    |r| {
-      if pi.pos == pi.scheme.len() { Ok(r) }
-      else { Err(format!("too much/few scheme: pos {} in `{}`",
-        pi.pos, String::from_utf8(pi.scheme.to_vec())?).into()) }
-    })
+    let r = Self::fetch(o, pi)?; // to fix: avoid side effects (care pi)
+    Self::parse_check_len(r, pi)
   }
 
   /// scheme
@@ -222,28 +257,28 @@ impl WObj {
   }
 
   /// d
-  pub fn d<'a>(&'a self) -> Result<&'a Box<WDctMap>, Box<dyn Error>> {
-    into_type!(self, WObj::WDct)
+  pub fn d<'a>(&'a self) -> Result<&'a Box<WOMap>, Box<dyn Error>> {
+    apply_type!(self, WObj::WDct)
   }
 
   /// l
   pub fn l<'a>(&'a self) -> Result<&'a Vec<WObj>, Box<dyn Error>> {
-    into_type!(self, WObj::WLst)
+    apply_type!(self, WObj::WLst)
   }
 
   /// w
   pub fn w<'a>(&'a self) -> Result<&'a i64, Box<dyn Error>> {
-    into_type!(self, WObj::Wi64)
+    apply_type!(self, WObj::Wi64)
   }
 
   /// i
   pub fn i<'a>(&'a self) -> Result<&'a i32, Box<dyn Error>> {
-    into_type!(self, WObj::Wi32)
+    apply_type!(self, WObj::Wi32)
   }
 
   /// s
   pub fn s<'a>(&'a self) -> Result<&'a String, Box<dyn Error>> {
-    into_type!(self, WObj::WStr)
+    apply_type!(self, WObj::WStr)
   }
 
   /// err
@@ -252,10 +287,10 @@ impl WObj {
   }
 }
 
-/// trait From WDctMap for WObj WDct (care nest)
-impl From<WDctMap> for WObj {
+/// trait From WOMap for WObj WDct (care nest)
+impl From<WOMap> for WObj {
   /// from
-  fn from(md: WDctMap) -> Self {
+  fn from(md: WOMap) -> Self {
     WObj::WDct(Box::new(md))
   }
 }
@@ -264,7 +299,7 @@ impl From<WDctMap> for WObj {
 impl From<Option<()>> for WObj {
   /// from
   fn from(_ed: Option<()>) -> Self {
-    WObj::WDct(WDctMap::new_boxed())
+    WObj::WDct(WOMap::new_boxed())
   }
 }
 
@@ -273,7 +308,7 @@ impl From<Vec<(String, WObj)>> for WObj {
   /// from
   fn from(vd: Vec<(String, WObj)>) -> Self {
     WObj::WDct({
-      let mut im = WDctMap::new();
+      let mut im = WOMap::new();
       vd.into_iter().for_each(|(k, v)| { im.entry(k).or_insert(v); });
       Box::new(im)
     })
@@ -297,7 +332,7 @@ impl From<TclDct<'_>> for WObj {
     match dct.0.search_first(dct.1) {
     Err(e) => Self::from(format!("{{{}}}", e)), // not suppress failure (WObj::WStr)
     Ok((mut ss, mut k, mut o)) => {
-      let mut r = WDctMap::new();
+      let mut r = WOMap::new();
       while !ss.is_done() {
         let (key, obj) = match o.is_dict(dct.1) {
         Err(e) => { // not suppress failure (insert <"_", WObj::WStr>),

@@ -179,7 +179,7 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   let parse_ed = WObj::parse(d, &mut ParseInfo::new(scheme_ed, interp))?;
   assert_eq!(parse_ed.scheme().as_bytes(), scheme_ed);
   assert_eq!(parse_ed, WObj::from(Some(())));
-  assert_eq!(parse_ed.d()?, &WDctMap::new_boxed());
+  assert_eq!(parse_ed.d()?, &WOMap::new_boxed());
 
   let scheme_l = b"[s[s[ss]ss]s]";
   let parse_l = WObj::parse(s, &mut ParseInfo::new(scheme_l, interp))?;
@@ -192,6 +192,20 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(parse_d.scheme().as_bytes(), scheme_d);
   assert_eq!(parse_d, format!("{{{}}}", r).into());
   assert_eq!(parse_d.l()?[1].d()?["b"].d()?["c"].s()?, "d");
+
+  let lst = l.to_list(interp)?;
+  let scheme_e = b"[]";
+  let parse_e = WObj::parse_list(lst, &mut ParseInfo::new(scheme_e, interp))?;
+  assert_eq!(parse_e.scheme().as_bytes(), scheme_e);
+  assert_eq!(parse_e, WObj::from(()));
+  assert_eq!(parse_e.l()?, &vec![]);
+
+  let pl = s.to_list(interp)?;
+  let scheme_pl = b"[s[s[ss]ss]s]";
+  let parse_pl = WObj::parse_list(pl, &mut ParseInfo::new(scheme_pl, interp))?;
+  assert_eq!(parse_pl.scheme().as_bytes(), scheme_pl);
+  assert_eq!(parse_pl, format!("{{{}}}", r).into());
+  assert_eq!(parse_pl.l()?[1].l()?[3].s()?, "f");
 
   assert_eq!(*ref_count_mut(d), 0);
   let v = TclObj::from_str("z")?;
