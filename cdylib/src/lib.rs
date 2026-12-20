@@ -1,4 +1,4 @@
-#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.38")]
+#![doc(html_root_url = "https://docs.rs/wk_tcl/0.0.39")]
 //! wk_tcl
 //!
 //! Cargo test with [-- --nocapture] or with [-- --show-output]
@@ -114,6 +114,29 @@ command_result!(interp, 1, objc, objv, wna, {
 })
 }
 
+/// addd (see also lib/src/bin/wktcl_test.rs)
+#[unsafe(no_mangle)]
+unsafe extern "C" fn addd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
+  objc: c_int, objv: *const TclObj) -> c_int {
+  let wna = "{s i64 s s s i32} {i64 i64 i64} {s s}";
+command_result!(interp, 1, objc, objv, wna, {
+  if objc != 4 { // objc > 4 || objc < 3 {
+    interp.wrong_num_args(1, objv, wna)?;
+    return Ok(TCL_ERROR);
+  }
+  let args = TclList::as_slice(objc as usize, objv);
+  let mut pi = ParseInfo::new(b"[s{wsi}[www]{s}]", interp); // [0] always be s
+  let p = WObj::parse_list(args, &mut pi)?;
+  let l = p.l()?;
+  let d = l[1].d()?;
+  let s = format!("{}:{}:{}", d["xx"], d["yy"], d["zz"]);
+  // "{} {:?} {}" output all item as {item} *to surface hidden BUG*
+  // "{} {} {}" output list in list as {string}
+  interp.set_result_str(&format!("{}\n{}\n{}", s, l[2], l[3]))?;
+  Ok(TCL_OK)
+})
+}
+
 /// init on load
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
@@ -133,6 +156,7 @@ pub unsafe extern "C" fn Wktcl_Init(interp: *mut Tcl_Interp) ->
   interp.create_obj_command("iadd", iadd, null_mut(), None); // null()
   interp.create_obj_command("oadd", oadd, null_mut(), None); // null()
   interp.create_obj_command("addl", addl, null_mut(), None); // null()
+  interp.create_obj_command("addd", addd, null_mut(), None); // null()
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
 /* // (see also 'package forget' in safe unload)
@@ -168,6 +192,7 @@ pub unsafe extern "C" fn Wktcl_SafeUnload(interp: *mut Tcl_Interp, _: c_int) ->
   interp.delete_command("iadd");
   interp.delete_command("oadd");
   interp.delete_command("addl");
+  interp.delete_command("addd");
 /* // after unload (pkg_provide)
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let s = format!("package forget {}", pkg);

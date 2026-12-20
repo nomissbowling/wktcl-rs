@@ -207,6 +207,13 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(parse_pl, format!("{{{}}}", r).into());
   assert_eq!(parse_pl.l()?[1].l()?[3].s()?, "f");
 
+  let pd = s.to_list(interp)?;
+  let scheme_pd = b"[s{{s}s}s]";
+  let parse_pd = WObj::parse_list(pd, &mut ParseInfo::new(scheme_pd, interp))?;
+  assert_eq!(parse_pd.scheme().as_bytes(), scheme_pd);
+  assert_eq!(parse_pd, format!("{{{}}}", r).into());
+  assert_eq!(parse_pd.l()?[1].d()?["e"].s()?, "f");
+
   assert_eq!(*ref_count_mut(d), 0);
   let v = TclObj::from_str("z")?;
   assert_eq!(*ref_count_mut(v), 0);

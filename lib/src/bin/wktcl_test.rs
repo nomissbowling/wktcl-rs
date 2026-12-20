@@ -71,6 +71,29 @@ command_result!(interp, 1, objc, objv, wna, {
 })
 }
 
+/// cmdd (see also cdylib/src/lib.rs)
+#[unsafe(no_mangle)]
+unsafe extern "C" fn cmdd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
+  objc: c_int, objv: *const TclObj) -> c_int {
+  let wna = "{s i64 s s s i32} {i64 i64 i64} {s s}";
+command_result!(interp, 1, objc, objv, wna, {
+  if objc != 4 { // objc > 4 || objc < 3 {
+    interp.wrong_num_args(1, objv, wna)?;
+    return Ok(TCL_ERROR);
+  }
+  let args = TclList::as_slice(objc as usize, objv);
+  let mut pi = ParseInfo::new(b"[s{wsi}[www]{s}]", interp); // [0] always be s
+  let p = WObj::parse_list(args, &mut pi)?;
+  let l = p.l()?;
+  let d = l[1].d()?;
+  let s = format!("{}:{}:{}", d["xx"], d["yy"], d["zz"]);
+  // "{} {:?} {}" output all item as {item} *to surface hidden BUG*
+  // "{} {} {}" output list in list as {string}
+  interp.set_result_str(&format!("{}\n{}\n{}", s, l[2], l[3]))?;
+  Ok(TCL_OK)
+})
+}
+
 /// wktcl_test
 pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(tcl_test()?, ()); // same as lib
@@ -92,6 +115,7 @@ pub fn wktcl_test() -> Result<(), Box<dyn Error>> {
 */
   interp.create_obj_command("cmdh", cmdh, null_mut(), None); // null()
   interp.create_obj_command("cmdl", cmdl, null_mut(), None); // null()
+  interp.create_obj_command("cmdd", cmdd, null_mut(), None); // null()
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let ver: &str = env!("CARGO_PKG_VERSION"); // at compile
 /* // pkg_provide only for cdylib (see also 'package forget' in safe unload)
@@ -262,7 +286,9 @@ proc btn_clicked {} {
   puts {clicked}
   global message
   set message [cmdh]
-  .btime configure -text [cmdl 9 [list 8 [list 1 [list 4 [list] 5] 3] 6] hello]
+  set cl [cmdl 9 [list 8 [list 1 [list 4 [list] 5] 3] 6] hello]
+  set cd [cmdd [dict create xx 33 yy ww zz 22] {7 8 9} [dict create abc def]]
+  .btime configure -text ${cl}\n${cd}
   return {done.}
 }
 
@@ -298,6 +324,7 @@ pack .bexit -fill both -expand 1 -padx 20 -pady 20
   // del command
   interp.delete_command("cmdh");
   interp.delete_command("cmdl");
+  interp.delete_command("cmdd");
 /* // after unload (pkg_provide) only for cdylib
   let pkg: &str = env!("CARGO_PKG_NAME"); // at compile
   let s = format!("package forget {}", pkg);

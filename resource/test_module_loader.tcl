@@ -88,6 +88,10 @@ puts [addl 3 [list 1  0]] ;# => default addl {1 0} 3
 puts [addl 3 [list 1 [list 2 [list 4 5] 3] 0]] ;# => default addl {1 {2 {4 5} 3} 0} 3
 puts [addl 3 [list 1 [list 2 [list 4 [list 6 7] 5] 3] 0]] ;# => default addl {1 {2 {4 {6 7} 5} 3} 0} 3
 
+puts [addd [dict create xx 33 yy ww zz 22] {7 8 9} [dict create abc def]] ;# => 33:ww:22\n{7 8 9}\n{abc def}
+puts [addd {xx 33 yy ww zz 22} {7 8 9} [dict create abc def]] ;# => 33:ww:22\n{7 8 9}\n{abc def}
+puts [addd {xx 33 yy ww zz 22} {7 8 9} {abc def}] ;# => 33:ww:22\n{7 8 9}\n{abc def}
+
 set d [dict create name {Taro} age 25] ;# name Taro age 25
 puts [dict get $d name] ;# Taro
 dict set d city {Tokyo} ;# name Taro age 25 city Tokyo
