@@ -151,6 +151,7 @@ impl TclArgs for TclList {
   }
 
   /// to_string_list_care_nested
+  /// better to use WObj::parse_list for dict in list (or pre-known structure)
   /// - b == true: for Display
   /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
   fn to_string_list_care_nested(&self, interp: *mut Tcl_Interp, b: bool) ->

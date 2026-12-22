@@ -281,6 +281,31 @@ impl WObj {
     apply_type!(self, WObj::WStr)
   }
 
+  /// d_mut
+  pub fn d_mut<'a>(&'a mut self) -> Result<&'a mut Box<WOMap>, Box<dyn Error>> {
+    apply_type!(self, WObj::WDct)
+  }
+
+  /// l_mut
+  pub fn l_mut<'a>(&'a mut self) -> Result<&'a mut Vec<WObj>, Box<dyn Error>> {
+    apply_type!(self, WObj::WLst)
+  }
+
+  /// w_mut
+  pub fn w_mut<'a>(&'a mut self) -> Result<&'a mut i64, Box<dyn Error>> {
+    apply_type!(self, WObj::Wi64)
+  }
+
+  /// i_mut
+  pub fn i_mut<'a>(&'a mut self) -> Result<&'a mut i32, Box<dyn Error>> {
+    apply_type!(self, WObj::Wi32)
+  }
+
+  /// s_mut
+  pub fn s_mut<'a>(&'a mut self) -> Result<&'a mut String, Box<dyn Error>> {
+    apply_type!(self, WObj::WStr)
+  }
+
   /// err
   pub fn err(&self, t: &str) -> Box<dyn Error> {
     format!("not {}: {}", t, self).into()
@@ -325,6 +350,7 @@ impl From<Vec<(&str, WObj)>> for WObj {
 }
 
 /// trait From TclDct for WObj WLst (care nest) // ** returns WStr when failure
+/// better to use WObj::parse for lst in dct (or pre-known structure)
 impl From<TclDct<'_>> for WObj {
   /// from
   fn from(dct: TclDct) -> Self {
@@ -358,6 +384,7 @@ impl From<TclDct<'_>> for WObj {
 }
 
 /// trait From TclD for WObj WDct (care nest)
+/// better to use WObj::parse for lst in dct (or pre-known structure)
 impl From<TclD> for WObj {
   /// from
   fn from(dct: TclD) -> Self {
@@ -382,6 +409,7 @@ impl From<()> for WObj {
 }
 
 /// trait From TclLst for WObj WLst (care nest)
+/// better to use WObj::parse_list for dct in lst (or pre-known structure)
 impl From<TclLst<'_>> for WObj {
   /// from
   fn from(lst: TclLst) -> Self {
@@ -402,6 +430,7 @@ impl From<TclLst<'_>> for WObj {
 }
 
 /// trait From TclL for WObj WLst (care nest)
+/// better to use WObj::parse for dct in lst (or pre-known structure)
 impl From<TclL> for WObj {
   /// from
   fn from(lst: TclL) -> Self {

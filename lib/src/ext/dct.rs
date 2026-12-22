@@ -163,6 +163,7 @@ unsafe {
   }
 
   /// to_string_dict_care_nested
+  /// better to use WObj::parse for list in dict (or pre-known structure)
   /// - b == true: for Display
   /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
   fn to_string_dict_care_nested(self, interp: *mut Tcl_Interp, b: bool) ->
