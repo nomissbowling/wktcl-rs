@@ -75,21 +75,21 @@ command_result!(interp, 1, objc, objv, wna, {
 #[unsafe(no_mangle)]
 unsafe extern "C" fn cmdd(_client_data: *mut c_void, interp: *mut Tcl_Interp,
   objc: c_int, objv: *const TclObj) -> c_int {
-  let wna = "{s i64 s s s i32} {i64 i64 i64} {s s}";
+  let wna = "{xx i64 yy {ww i64} zz i32} {i64 i64 i64} {abc s}";
 command_result!(interp, 1, objc, objv, wna, {
   if objc != 4 { // objc > 4 || objc < 3 {
     interp.wrong_num_args(1, objv, wna)?;
     return Ok(TCL_ERROR);
   }
   let args = TclList::as_slice(objc as usize, objv);
-  let mut pi = ParseInfo::new(b"[s{wsi}[www]{s}]", interp); // [0] always be s
+  let mut pi = ParseInfo::new(b"[s{w{w}i}[www]{s}]", interp); // [0] must be s
   let p = WObj::parse_list(args, &mut pi)?;
   let l = p.l()?;
   let d = l[1].d()?;
-  let s = format!("{}:{}:{}", d["xx"], d["yy"], d["zz"]);
+  let s = format!("{}:{}:{}", d["xx"], d["yy"].d()?["ww"], d["zz"]);
   // "{} {:?} {}" output all item as {item} *to surface hidden BUG*
   // "{} {} {}" output list in list as {string}
-  interp.set_result_str(&format!("{}\n{}\n{}", s, l[2], l[3]))?;
+  interp.set_result_str(&format!("{}\n{}\n{}", s, l[2], l[3].d()?["abc"]))?;
   Ok(TCL_OK)
 })
 }
@@ -287,7 +287,7 @@ proc btn_clicked {} {
   global message
   set message [cmdh]
   set cl [cmdl 9 [list 8 [list 1 [list 4 [list] 5] 3] 6] hello]
-  set cd [cmdd [dict create xx 33 yy ww zz 22] {7 8 9} [dict create abc def]]
+  set cd [cmdd [dict create xx 3 yy {ww 4} zz 5] {7 8 9} [dict create abc def]]
   .btime configure -text ${cl}\n${cd}
   return {done.}
 }
