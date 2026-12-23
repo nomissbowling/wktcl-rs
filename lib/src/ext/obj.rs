@@ -6,7 +6,7 @@ use crate::{tcl::*, ext::*};
 use utl::i8zp;
 
 use std::{result::Result, error::Error}; // str::Utf8Error
-use std::os::raw::{c_int, c_longlong}; // i32 i64
+use std::os::raw::{c_int, c_longlong, c_double}; // i32 i64
 use std::ptr::null_mut; // {null_mut, null};
 
 /// TclObj: alias of *mut Tcl_Obj
@@ -56,18 +56,34 @@ impl From<i64> for TclS {
 
 /// trait TclO
 pub trait TclO {
-  /// as_i32
-  fn as_i32(self, interp: *mut Tcl_Interp) ->
-    Result<i32, Box<dyn Error>>;
-  /// as_i32_or_default
-  fn as_i32_or_default(self, interp: *mut Tcl_Interp, d: i32) ->
-    Result<i32, Box<dyn Error>>;
+  /// as_f64
+  fn as_f64(self, interp: *mut Tcl_Interp) ->
+    Result<f64, Box<dyn Error>>;
+  /// as_f64_or_default
+  fn as_f64_or_default(self, interp: *mut Tcl_Interp, d: f64) ->
+    Result<f64, Box<dyn Error>>;
   /// as_i64
   fn as_i64(self, interp: *mut Tcl_Interp) ->
     Result<i64, Box<dyn Error>>;
   /// as_i64_or_default
   fn as_i64_or_default(self, interp: *mut Tcl_Interp, d: i64) ->
     Result<i64, Box<dyn Error>>;
+  /// as_i32
+  fn as_i32(self, interp: *mut Tcl_Interp) ->
+    Result<i32, Box<dyn Error>>;
+  /// as_i32_or_default
+  fn as_i32_or_default(self, interp: *mut Tcl_Interp, d: i32) ->
+    Result<i32, Box<dyn Error>>;
+  /// as_bool
+  fn as_bool(self, interp: *mut Tcl_Interp) ->
+    Result<bool, Box<dyn Error>>;
+  /// as_bool_or_default
+  fn as_bool_or_default(self, interp: *mut Tcl_Interp, d: bool) ->
+    Result<bool, Box<dyn Error>>;
+
+  /// as_vu8
+  fn as_vu8(self) ->
+    Result<Vec<u8>, Box<dyn Error>>;
 
   /// as_str
   fn as_str<'a>(self) ->
@@ -82,6 +98,18 @@ pub trait TclO {
   /// prep_list // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn prep_list(self, interp: *mut Tcl_Interp) ->
     Option<(usize, *mut TclObj)>;
+
+  /// from_f64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_f64(f: f64) -> Result<TclObj, Box<dyn Error>>;
+  /// from_i64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i64(w: i64) -> Result<TclObj, Box<dyn Error>>;
+  /// from_i32 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i32(i: i32) -> Result<TclObj, Box<dyn Error>>;
+  /// from_bool // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_bool(b: bool) -> Result<TclObj, Box<dyn Error>>;
+
+  /// from_vu8 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_vu8(u: Vec<u8>) -> Result<TclObj, Box<dyn Error>>;
 
   /// from_str
   fn from_str(s: &str) ->
@@ -99,11 +127,6 @@ pub trait TclO {
   fn from_obj(o: TclObj) ->
     Result<Self, Box<dyn Error>> where Self: Sized;
 
-  /// from_i32 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
-  fn from_i32(i: i32) -> Result<TclObj, Box<dyn Error>>;
-  /// from_i64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
-  fn from_i64(w: i64) -> Result<TclObj, Box<dyn Error>>;
-
   /// to_list
   fn to_list<'a>(self, interp: *mut Tcl_Interp) ->
     Result<&'a TclList, Box<dyn Error>>;
@@ -111,21 +134,21 @@ pub trait TclO {
 
 /// TclO for TclObj
 impl TclO for TclObj {
-  /// as_i32
-  fn as_i32(self, interp: *mut Tcl_Interp) ->
-    Result<i32, Box<dyn Error>> {
+  /// as_f64
+  fn as_f64(self, interp: *mut Tcl_Interp) ->
+    Result<f64, Box<dyn Error>> {
 unsafe {
-    let mut v: c_int = 0;
+    let mut v: c_double = 0.0;
     if !self.is_null()
-    && Tcl_GetIntFromObj(interp, self, &mut v) == TCL_OK { Ok(v as i32) }
-    else { Err("expect i32".into()) }
+    && Tcl_GetDoubleFromObj(interp, self, &mut v) == TCL_OK { Ok(v as f64) }
+    else { Err("expect f64".into()) }
 }
   }
 
-  /// as_i32_or_default
-  fn as_i32_or_default(self, interp: *mut Tcl_Interp, d: i32) ->
-    Result<i32, Box<dyn Error>> {
-    if self.as_str()? == "" { Ok(d) } else { self.as_i32(interp) }
+  /// as_f64_or_default
+  fn as_f64_or_default(self, interp: *mut Tcl_Interp, d: f64) ->
+    Result<f64, Box<dyn Error>> {
+    if self.as_str()? == "" { Ok(d) } else { self.as_f64(interp) }
   }
 
   /// as_i64
@@ -143,6 +166,55 @@ unsafe {
   fn as_i64_or_default(self, interp: *mut Tcl_Interp, d: i64) ->
     Result<i64, Box<dyn Error>> {
     if self.as_str()? == "" { Ok(d) } else { self.as_i64(interp) }
+  }
+
+  /// as_i32
+  fn as_i32(self, interp: *mut Tcl_Interp) ->
+    Result<i32, Box<dyn Error>> {
+unsafe {
+    let mut v: c_int = 0;
+    if !self.is_null()
+    && Tcl_GetIntFromObj(interp, self, &mut v) == TCL_OK { Ok(v as i32) }
+    else { Err("expect i32".into()) }
+}
+  }
+
+  /// as_i32_or_default
+  fn as_i32_or_default(self, interp: *mut Tcl_Interp, d: i32) ->
+    Result<i32, Box<dyn Error>> {
+    if self.as_str()? == "" { Ok(d) } else { self.as_i32(interp) }
+  }
+
+  /// as_bool
+  fn as_bool(self, interp: *mut Tcl_Interp) ->
+    Result<bool, Box<dyn Error>> {
+unsafe {
+    let mut v: c_int = 0;
+    if !self.is_null()
+    && Tcl_GetBooleanFromObj(interp, self, &mut v) == TCL_OK { Ok(v != 0) }
+    else { Err("expect bool".into()) }
+}
+  }
+
+  /// as_bool_or_default
+  fn as_bool_or_default(self, interp: *mut Tcl_Interp, d: bool) ->
+    Result<bool, Box<dyn Error>> {
+    if self.as_str()? == "" { Ok(d) } else { self.as_bool(interp) }
+  }
+
+  /// as_vu8
+  fn as_vu8(self) ->
+    Result<Vec<u8>, Box<dyn Error>> {
+    if self.is_null() { return Err("null pointer".into()); }
+unsafe {
+    let mut ulen: c_int = 0;
+    let u_ptr = Tcl_GetByteArrayFromObj(self, &mut ulen);
+    if ulen <= 0 || u_ptr.is_null() { Ok(vec![]) }
+    else {
+      let u = std::slice::from_raw_parts(u_ptr as *const u8, ulen as usize);
+      Ok(u.to_vec())
+    }
+}
   }
 
   /// as_str
@@ -202,6 +274,51 @@ unsafe {
     }
   }
 
+  /// from_f64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_f64(f: f64) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewDoubleObj(f);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
+  }
+
+  /// from_i64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i64(w: i64) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewWideIntObj(w);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
+  }
+
+  /// from_i32 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_i32(i: i32) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewIntObj(i);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
+  }
+
+  /// from_bool // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_bool(b: bool) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewBooleanObj(if b {1} else {0});
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
+  }
+
+  /// from_vu8 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
+  fn from_vu8(u: Vec<u8>) -> Result<TclObj, Box<dyn Error>> {
+unsafe {
+    let o = Tcl_NewByteArrayObj(u.as_ptr(), u.len() as c_int);
+    if o.is_null() { Err("null pointer".into()) }
+    else { Ok(o) }
+}
+  }
+
   /// from_str
   fn from_str(s: &str) ->
     Result<Self, Box<dyn Error>> where Self: Sized {
@@ -254,24 +371,6 @@ unsafe {
     Result<Self, Box<dyn Error>> where Self: Sized {
     if o.is_null() { Err("null pointer".into()) }
     else { Ok(o) }
-  }
-
-  /// from_i32 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
-  fn from_i32(i: i32) -> Result<TclObj, Box<dyn Error>> {
-unsafe {
-    let o = Tcl_NewIntObj(i);
-    if o.is_null() { Err("null pointer".into()) }
-    else { Ok(o) }
-}
-  }
-
-  /// from_i64 // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
-  fn from_i64(w: i64) -> Result<TclObj, Box<dyn Error>> {
-unsafe {
-    let o = Tcl_NewWideIntObj(w);
-    if o.is_null() { Err("null pointer".into()) }
-    else { Ok(o) }
-}
   }
 
   /// to_list

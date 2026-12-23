@@ -77,10 +77,16 @@ pub enum WObj {
   WDct(Box<WOMap>),
   /// List scheme: [..]
   WLst(Vec<WObj>),
+  /// f64 scheme: f
+  Wf64(f64),
   /// i64 scheme: w
   Wi64(i64),
   /// i32 scheme: i
   Wi32(i32),
+  /// boolean scheme: b
+  Wbool(bool),
+  /// ByteArray scheme: u
+  WVu8(Vec<u8>),
   /// String scheme: s
   WStr(String)
 }
@@ -97,8 +103,11 @@ impl std::fmt::Debug for WObj {
         let s = lst.iter().map(|w|
           format!("{:?}", w)).collect::<Vec<_>>().join(" ");
         format!("[list{}{}]", if s.len() > 0 {" "} else {""}, s)},
+      WObj::Wf64(f) => format!("{{{}}}", f),
       WObj::Wi64(w) => format!("{{{}}}", w),
       WObj::Wi32(i) => format!("{{{}}}", i),
+      WObj::Wbool(b) => format!("{{{}}}", b),
+      WObj::WVu8(u) => format!("{{{:?}}}", u),
       WObj::WStr(s) => format!("{{{}}}", s)})
   }
 }
@@ -111,8 +120,11 @@ impl std::fmt::Display for WObj {
         format!("{} {}", k, w)).collect::<Vec<_>>().join(" ")),
       WObj::WLst(lst) => format!("{{{}}}", lst.iter().map(|w|
         w.to_string()).collect::<Vec<_>>().join(" ")),
+      WObj::Wf64(f) => format!("{}", f),
       WObj::Wi64(w) => format!("{}", w),
       WObj::Wi32(i) => format!("{}", i),
+      WObj::Wbool(b) => format!("{}", b),
+      WObj::WVu8(u) => format!("{:?}", u),
       WObj::WStr(s) => format!("{}", s)})
   }
 }
@@ -181,8 +193,11 @@ impl WObj {
         }
       })
     },
+    Some(b'f') => Ok(Self::Wf64(o.as_f64(pi.interp)?)),
     Some(b'w') => Ok(Self::Wi64(o.as_i64(pi.interp)?)),
     Some(b'i') => Ok(Self::Wi32(o.as_i32(pi.interp)?)),
+    Some(b'b') => Ok(Self::Wbool(o.as_bool(pi.interp)?)),
+    Some(b'u') => Ok(Self::WVu8(o.as_vu8()?)),
     Some(b's') => Ok(Self::from(o)),
     Some(b) if b == b']' || b == b'}' =>
       Err(format!("unexpected b'{}'", b as char).into()),
@@ -236,6 +251,16 @@ impl WObj {
   }
 
   /// parse
+  ///
+  /// - d: tcl(Dict) WObj::WDct(Box&lt;WOMap&gt;)
+  /// - l: tcl(List) WObj::WLst(Vec&lt;WObj&gt;)
+  /// - f: tcl(Double) WObj::Wf64(f64) (c_double)
+  /// - w: tcl(WideInt) WObj::Wi64(i64) (c_longlong)
+  /// - i: tcl(Int) WObj::Wi32(i32) (c_int)
+  /// - b: tcl(Boolean) WObj::Wbool(bool) (0|1) (false|true) (no|yes) (off|on)
+  /// - (not yet) n: tcl(Bignum) WObj::WNum(mpz_s) (mp_int *) (crate mpir etc)
+  /// - u: tcl(ByteArray) WObj::WVu8(Vec&lt;u8&gt;) (c_uchar *, usize)
+  /// - s: tcl(String) WObj::WStr(String)
   pub fn parse(o: TclObj, pi: &mut ParseInfo) -> Result<Self, Box<dyn Error>> {
     let r = Self::fetch(o, pi)?; // to fix: avoid side effects (care pi)
     Self::parse_check_len(r, pi)
@@ -250,8 +275,11 @@ impl WObj {
     WObj::WLst(lst) => {
       let s = lst.iter().map(|w| w.scheme()).collect::<String>();
       format!("[{}]", s)},
+    WObj::Wf64(_f) => "f".into(),
     WObj::Wi64(_w) => "w".into(),
     WObj::Wi32(_i) => "i".into(),
+    WObj::Wbool(_b) => "b".into(),
+    WObj::WVu8(_u) => "u".into(),
     WObj::WStr(_s) => "s".into()
     }
   }
@@ -266,6 +294,11 @@ impl WObj {
     apply_type!(self, WObj::WLst)
   }
 
+  /// f
+  pub fn f<'a>(&'a self) -> Result<&'a f64, Box<dyn Error>> {
+    apply_type!(self, WObj::Wf64)
+  }
+
   /// w
   pub fn w<'a>(&'a self) -> Result<&'a i64, Box<dyn Error>> {
     apply_type!(self, WObj::Wi64)
@@ -274,6 +307,16 @@ impl WObj {
   /// i
   pub fn i<'a>(&'a self) -> Result<&'a i32, Box<dyn Error>> {
     apply_type!(self, WObj::Wi32)
+  }
+
+  /// b
+  pub fn b<'a>(&'a self) -> Result<&'a bool, Box<dyn Error>> {
+    apply_type!(self, WObj::Wbool)
+  }
+
+  /// u
+  pub fn u<'a>(&'a self) -> Result<&'a Vec<u8>, Box<dyn Error>> {
+    apply_type!(self, WObj::WVu8)
   }
 
   /// s
@@ -291,6 +334,11 @@ impl WObj {
     apply_type!(self, WObj::WLst)
   }
 
+  /// f_mut
+  pub fn f_mut<'a>(&'a mut self) -> Result<&'a mut f64, Box<dyn Error>> {
+    apply_type!(self, WObj::Wf64)
+  }
+
   /// w_mut
   pub fn w_mut<'a>(&'a mut self) -> Result<&'a mut i64, Box<dyn Error>> {
     apply_type!(self, WObj::Wi64)
@@ -299,6 +347,16 @@ impl WObj {
   /// i_mut
   pub fn i_mut<'a>(&'a mut self) -> Result<&'a mut i32, Box<dyn Error>> {
     apply_type!(self, WObj::Wi32)
+  }
+
+  /// b_mut
+  pub fn b_mut<'a>(&'a mut self) -> Result<&'a mut bool, Box<dyn Error>> {
+    apply_type!(self, WObj::Wbool)
+  }
+
+  /// u_mut
+  pub fn u_mut<'a>(&'a mut self) -> Result<&'a mut Vec<u8>, Box<dyn Error>> {
+    apply_type!(self, WObj::WVu8)
   }
 
   /// s_mut

@@ -1,7 +1,8 @@
 //! tcl
 //!
 
-use std::os::raw::{c_void, c_char, c_int, c_longlong}; // i8 i32 i64
+use std::os::raw::{c_void, c_char, c_int, c_longlong, c_double}; // i8 i32 i64
+use std::os::raw::c_uchar;
 use core::marker::{PhantomData, PhantomPinned};
 
 /// TCL_OK
@@ -130,22 +131,37 @@ unsafe extern "C" {
   pub fn Tcl_GetObjResult(interp: *mut Tcl_Interp) -> *mut Tcl_Obj;
   /// Tcl_SetObjResult
   pub fn Tcl_SetObjResult(interp: *mut Tcl_Interp, obj_ptr: *mut Tcl_Obj);
-  /// Tcl_NewStringObj
-  pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
-  /// Tcl_NewIntObj
-  pub fn Tcl_NewIntObj(i: c_int) -> *mut Tcl_Obj;
+  /// Tcl_NewDoubleObj
+  pub fn Tcl_NewDoubleObj(d: c_double) -> *mut Tcl_Obj;
   /// Tcl_NewWideIntObj
   pub fn Tcl_NewWideIntObj(w: c_longlong) -> *mut Tcl_Obj; // Tcl_WideInt
+  /// Tcl_NewIntObj
+  pub fn Tcl_NewIntObj(i: c_int) -> *mut Tcl_Obj;
+  /// Tcl_NewBooleanObj
+  pub fn Tcl_NewBooleanObj(b: c_int) -> *mut Tcl_Obj;
+  /// Tcl_NewByteArrayObj
+  pub fn Tcl_NewByteArrayObj(u: *const c_uchar, length: c_int) -> *mut Tcl_Obj;
+  /// Tcl_NewStringObj
+  pub fn Tcl_NewStringObj(bytes: *const c_char, length: c_int) -> *mut Tcl_Obj;
 
   /// Tcl_WrongNumArgs
   pub fn Tcl_WrongNumArgs(interp: *mut Tcl_Interp,
     objc: c_int, objv: *const *mut Tcl_Obj, message: *const c_char);
-  /// Tcl_GetIntFromObj
-  pub fn Tcl_GetIntFromObj(interp: *mut Tcl_Interp,
-    obj_ptr: *mut Tcl_Obj, int_ptr: *mut c_int) -> c_int;
+  /// Tcl_GetDoubleFromObj
+  pub fn Tcl_GetDoubleFromObj(interp: *mut Tcl_Interp,
+    obj_ptr: *mut Tcl_Obj, double_ptr: *mut c_double) -> c_int;
   /// Tcl_GetWideIntFromObj
   pub fn Tcl_GetWideIntFromObj(interp: *mut Tcl_Interp,
     obj_ptr: *mut Tcl_Obj, wide_ptr: *mut c_longlong) -> c_int; // Tcl_WideInt
+  /// Tcl_GetIntFromObj
+  pub fn Tcl_GetIntFromObj(interp: *mut Tcl_Interp,
+    obj_ptr: *mut Tcl_Obj, int_ptr: *mut c_int) -> c_int;
+  /// Tcl_GetBooleanFromObj
+  pub fn Tcl_GetBooleanFromObj(interp: *mut Tcl_Interp,
+    obj_ptr: *mut Tcl_Obj, int_ptr: *mut c_int) -> c_int;
+  /// Tcl_GetByteArrayFromObj
+  pub fn Tcl_GetByteArrayFromObj(
+    obj_ptr: *mut Tcl_Obj, length_ptr: *mut c_int) -> *const c_uchar;
   /// Tcl_GetStringFromObj
   pub fn Tcl_GetStringFromObj(
     obj_ptr: *mut Tcl_Obj, length_ptr: *mut c_int) -> *const c_char;

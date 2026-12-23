@@ -143,10 +143,18 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(format!("{}", TclDct(&d, interp)), "{}");
   let l = TclList::new()?;
   assert_eq!(format!("{}", TclLst(l.to_list(interp)?, interp)), "{}");
+  let f = TclObj::from_f64(std::f64::consts::PI)?;
+  assert_eq!(f.as_f64(interp)?, std::f64::consts::PI);
   let w = TclObj::from_i64(i64::MAX)?;
   assert_eq!(w.as_i64(interp)?, i64::MAX);
   let i = TclObj::from_i32(i32::MAX)?;
   assert_eq!(i.as_i32(interp)?, i32::MAX);
+  let b = TclObj::from_bool(true)?;
+  assert_eq!(b.as_bool(interp)?, true);
+  let o = TclObj::from_str("on")?; // (0|1) (false|true) (no|yes) (off|on)
+  assert_eq!(o.as_bool(interp)?, true);
+  let u = TclObj::from_vu8(vec![3u8, 0u8, 255u8])?;
+  assert_eq!(u.as_vu8()?, vec![3, 0, 255]);
   let r = "a {b {c d} e f} g";
   let s = TclObj::from_str(r)?;
   assert_eq!(s.as_str()?, r);
