@@ -153,8 +153,8 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(b.as_bool(interp)?, true);
   let o = TclObj::from_str("on")?; // (0|1) (false|true) (no|yes) (off|on)
   assert_eq!(o.as_bool(interp)?, true);
-  let u = TclObj::from_vu8(vec![3u8, 0u8, 255u8])?;
-  assert_eq!(u.as_vu8()?, vec![3, 0, 255]);
+  let u = TclObj::from_bytes(&vec![3u8, 0u8, 255u8])?;
+  assert_eq!(u.as_bytes()?, vec![3, 0, 255]);
   let r = "a {b {c d} e f} g";
   let s = TclObj::from_str(r)?;
   assert_eq!(s.as_str()?, r);

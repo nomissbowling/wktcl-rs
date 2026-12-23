@@ -70,6 +70,10 @@ pub trait TclArgs {
   fn is_list(&self, interp: *mut Tcl_Interp, i: usize) ->
     Result<(bool, usize), Box<dyn Error>>;
   /// to_string_list_care_nested
+  /// better to use WObj::parse_list for dict in list (or pre-known structure)
+  ///
+  /// - b == true: for Display
+  /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
   fn to_string_list_care_nested(&self, interp: *mut Tcl_Interp, b: bool) ->
     String;
   /// to_string_list
@@ -82,9 +86,15 @@ pub trait TclArgs {
   fn as_list_or_default_obj<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: TclObj) -> Result<&'a Self, Box<dyn Error>>;
   /// as_list_or_default_str
+  ///
+  /// - {1 [list 2 3] 0} ;# => {{1} {[list} {2} {3]} {0}} ;# *cause hidden BUG*
+  /// - {1 {[list 2 3]} 0} ;# => {{1} {[list 2 3]} {0}} ;# as inner string
   fn as_list_or_default_str<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>>;
   /// as_list_or_default_eval
+  ///
+  /// - {1 [list 2 3] 0} ;# => {{1} {{2 3}} {0}} ;# nest OK
+  /// - {1 {[list 2 3]} 0} ;# => {{1} {[list 2 3]} {0}} ;# as inner string
   fn as_list_or_default_eval<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
     d: &'a str) -> Result<&'a Self, Box<dyn Error>>;
   /// as_list_or_default_list
@@ -152,6 +162,7 @@ impl TclArgs for TclList {
 
   /// to_string_list_care_nested
   /// better to use WObj::parse_list for dict in list (or pre-known structure)
+  ///
   /// - b == true: for Display
   /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
   fn to_string_list_care_nested(&self, interp: *mut Tcl_Interp, b: bool) ->
@@ -200,6 +211,7 @@ impl TclArgs for TclList {
   }
 
   /// as_list_or_default_str
+  ///
   /// - {1 [list 2 3] 0} ;# => {{1} {[list} {2} {3]} {0}} ;# *cause hidden BUG*
   /// - {1 {[list 2 3]} 0} ;# => {{1} {[list 2 3]} {0}} ;# as inner string
   fn as_list_or_default_str<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
@@ -209,6 +221,7 @@ impl TclArgs for TclList {
   }
 
   /// as_list_or_default_eval
+  ///
   /// - {1 [list 2 3] 0} ;# => {{1} {{2 3}} {0}} ;# nest OK
   /// - {1 {[list 2 3]} 0} ;# => {{1} {[list 2 3]} {0}} ;# as inner string
   fn as_list_or_default_eval<'a>(&'a self, interp: *mut Tcl_Interp, i: usize,
@@ -239,7 +252,7 @@ unsafe {
   /// from // ** Who shall Tcl_DecrRefCount/free this pointer to allocated memories?
   fn from<'a>(interp: *mut Tcl_Interp, lst: TclObj) ->
     Result<&'a Self, Box<dyn Error>> {
-    if lst.is_null() { return Err("null pointer".into()); }
+    if lst.is_null() { return Err(null_err()); }
     if let Some((objc, objv)) = lst.prep_list(interp) {
       let elms: &Self = if objc <= 0 || objv.is_null() { &[] }
       else { Self::as_slice(objc, objv) };
@@ -253,7 +266,7 @@ unsafe {
   fn new() -> Result<TclObj, Box<dyn Error>> {
 unsafe {
     let o = Tcl_NewListObj(0, 0 as *const TclObj);
-    if o.is_null() { Err("null pointer".into()) }
+    if o.is_null() { Err(null_err()) }
     else { Ok(o) }
 }
   }

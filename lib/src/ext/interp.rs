@@ -9,6 +9,11 @@ use std::{result::Result, error::Error};
 use std::os::raw::{c_void, c_int}; // {c_void, c_int, c_longlong}; // i32 i64
 // use std::ptr::null_mut; // {null_mut, null};
 
+/// null_err
+pub fn null_err() -> Box<dyn Error> {
+  "null pointer".into()
+}
+
 /// TclI: alias of *mut Tcl_Interp
 pub type TclI = *mut Tcl_Interp;
 
@@ -216,7 +221,7 @@ unsafe {
   /// wrong_num_args
   fn wrong_num_args(self, objc: c_int, objv: *const TclObj, wna: &str) ->
     Result<(), Box<dyn Error>> {
-    if objv.is_null() { Err("null pointer".into()) }
+    if objv.is_null() { Err(null_err()) }
     else {
 unsafe {
       Tcl_WrongNumArgs(self, objc, objv, i8zp!(wna));
@@ -228,7 +233,7 @@ unsafe {
   /// set_result_obj
   fn set_result_obj(self, o: TclObj) ->
     Result<(), Box<dyn Error>> {
-    if o.is_null() { Err("null pointer".into()) }
+    if o.is_null() { Err(null_err()) }
     else {
 unsafe {
       Tcl_SetObjResult(self, o);

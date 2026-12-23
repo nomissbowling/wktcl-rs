@@ -69,6 +69,10 @@ pub trait TclPairs {
   fn put(self, interp: *mut Tcl_Interp, k: &str, o: TclObj) ->
     Result<(), Box<dyn Error>>;
   /// to_string_dict_care_nested
+  /// better to use WObj::parse for list in dict (or pre-known structure)
+  ///
+  /// - b == true: for Display
+  /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
   fn to_string_dict_care_nested(self, interp: *mut Tcl_Interp, b: bool) ->
     String;
   /// to_string_dict
@@ -97,7 +101,7 @@ unsafe {
   /// search_first
   fn search_first(self, interp: *mut Tcl_Interp) ->
     Result<(SearchStatus, String, TclObj), Box<dyn Error>> {
-    // if search.is_null() { return Err("null pointer".into()); }
+    // if search.is_null() { return Err(null_err()); }
     let mut ss = SearchStatus::new();
     let mut key: TclObj = null_mut();
     let mut val: TclObj = null_mut();
@@ -114,7 +118,7 @@ unsafe {
   /// search_next
   fn search_next(self, s: &mut SearchStatus) ->
     Result<(String, TclObj), Box<dyn Error>> {
-    // if search.is_null() { return Err("null pointer".into()); }
+    // if search.is_null() { return Err(null_err()); }
     let mut key: TclObj = null_mut();
     let mut val: TclObj = null_mut();
 unsafe {
@@ -126,7 +130,7 @@ unsafe {
   /// search_done
   fn search_done(self, s: &mut SearchStatus) ->
     Result<(), Box<dyn Error>> {
-    // if search.is_null() { return Err("null pointer".into()); }
+    // if search.is_null() { return Err(null_err()); }
 unsafe {
     Tcl_DictObjDone(s.search_ptr_mut());
     Ok(())
@@ -164,6 +168,7 @@ unsafe {
 
   /// to_string_dict_care_nested
   /// better to use WObj::parse for list in dict (or pre-known structure)
+  ///
   /// - b == true: for Display
   /// - b == false: for Debug (item as {item} *to surface hidden BUG*)
   fn to_string_dict_care_nested(self, interp: *mut Tcl_Interp, b: bool) ->
@@ -210,7 +215,7 @@ unsafe {
   fn new() -> Result<TclObj, Box<dyn Error>> {
 unsafe {
     let o = Tcl_NewDictObj();
-    if o.is_null() { Err("null pointer".into()) }
+    if o.is_null() { Err(null_err()) }
     else { Ok(o) }
 }
   }

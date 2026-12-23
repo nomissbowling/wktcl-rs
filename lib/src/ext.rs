@@ -197,7 +197,7 @@ impl WObj {
     Some(b'w') => Ok(Self::Wi64(o.as_i64(pi.interp)?)),
     Some(b'i') => Ok(Self::Wi32(o.as_i32(pi.interp)?)),
     Some(b'b') => Ok(Self::Wbool(o.as_bool(pi.interp)?)),
-    Some(b'u') => Ok(Self::WVu8(o.as_vu8()?)),
+    Some(b'u') => Ok(Self::from(o.as_bytes()?)),
     Some(b's') => Ok(Self::from(o)),
     Some(b) if b == b']' || b == b'}' =>
       Err(format!("unexpected b'{}'", b as char).into()),
@@ -496,6 +496,22 @@ impl From<TclL> for WObj {
     Err(e) => WObj::from(format!("{{{}}}", e)), // not suppress failure
     Ok(l) => WObj::from(TclLst(l, lst.1))
     }
+  }
+}
+
+/// trait From Vec&lt;u8&gt; for WObj WVu8
+impl From<Vec<u8>> for WObj {
+  /// from
+  fn from(u: Vec<u8>) -> Self {
+    WObj::WVu8(u)
+  }
+}
+
+/// trait From &amp;[u8] for WObj WVu8
+impl From<&[u8]> for WObj {
+  /// from
+  fn from(u: &[u8]) -> Self {
+    WObj::WVu8(u.into())
   }
 }
 
