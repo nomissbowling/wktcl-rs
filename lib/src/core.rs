@@ -151,10 +151,16 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(i.as_i32(interp)?, i32::MAX);
   let b = TclObj::from_bool(true)?;
   assert_eq!(b.as_bool(interp)?, true);
-  let o = TclObj::from_str("on")?; // (0|1) (false|true) (no|yes) (off|on)
-  assert_eq!(o.as_bool(interp)?, true);
-  let u = TclObj::from_bytes(&vec![3u8, 0u8, 255u8])?;
+  let t = TclObj::from_str("on")?; // (0|1) (false|true) (no|yes) (off|on)
+  assert_eq!(t.as_bool(interp)?, true);
+  let u = TclObj::from_bytes(b"\x03\x00\xff")?;
   assert_eq!(u.as_bytes()?, vec![3, 0, 255]);
+  let v = TclObj::from_bytes(&vec![3u8, 0u8, 255u8])?;
+  assert_eq!(v.as_bytes()?, vec![3, 0, 255]);
+  let o = interp.eval_to_obj("set b [binary format {cu3} [list 3 0 255]]")?;
+  assert_eq!(o.as_bytes()?, vec![3, 0, 255]);
+  let a = interp.eval_to_obj("binary scan $b {cu3} a; set b $a")?;
+  assert_eq!(a.as_str()?, "3 0 255");
   let r = "a {b {c d} e f} g";
   let s = TclObj::from_str(r)?;
   assert_eq!(s.as_str()?, r);
