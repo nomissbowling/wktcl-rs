@@ -157,9 +157,10 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   assert_eq!(u.as_bytes()?, vec![3, 0, 255]);
   let v = TclObj::from_bytes(&vec![3u8, 0u8, 255u8])?;
   assert_eq!(v.as_bytes()?, vec![3, 0, 255]);
-  let o = interp.eval_to_obj("set b [binary format {cu3} [list 3 0 255]]")?;
+  let c = to_tcl_bin_string(b"\x03\x00\xff"); // use c(Rust) later
+  let o = interp.eval_to_obj(&format!("set b {}", c))?; // use $b(Tcl) later
   assert_eq!(o.as_bytes()?, vec![3, 0, 255]);
-  let a = interp.eval_to_obj("binary scan $b {cu3} a; set b $a")?;
+  let a = interp.eval_to_obj("binary scan $b {cu3} a; set a $a")?;
   assert_eq!(a.as_str()?, "3 0 255");
   let r = "a {b {c d} e f} g";
   let s = TclObj::from_str(r)?;
@@ -234,6 +235,21 @@ pub fn tcl_test() -> Result<(), Box<dyn Error>> {
   *mpd.l_mut()?[1].d_mut()?["e"].s_mut()? = "G".to_string();
   assert_eq!(mpd.l()?[1].d()?["e"].s()?, "G");
   assert_eq!(mpd, "{a {b {c D} e G} h}".into());
+
+  // defined c(Rust) and $b(Tcl) above (let c = ...; let o = ...;)
+  let q = interp.eval_to_obj("dict create f 0.1e-02 w -1 i -2 b 1 u $b")?;
+  let scheme_q = b"{fwibu}";
+  let mut mq = WObj::parse(q, &mut ParseInfo::new(scheme_q, interp))?;
+  assert_eq!(mq.scheme().as_bytes(), scheme_q);
+  assert_eq!(mq, format!("{{f 0.001 w -1 i -2 b true u {}}}", c).into());
+  mq.d_mut()?["u"].u_mut()?[2] = 1;
+  assert_eq!(mq.d()?["u"].u()?[2], 1);
+  *mq.d_mut()?["b"].b_mut()? = false;
+  assert_eq!(*mq.d()?["b"].b()?, false);
+  *mq.d_mut()?["f"].f_mut()? *= 1e-1;
+  assert_eq!(*mq.d()?["f"].f()?, 1e-4);
+  let m = to_tcl_bin_string(b"\x03\x00\x01");
+  assert_eq!(mq, format!("{{f 0.0001 w -1 i -2 b false u {}}}", m).into());
 
   assert_eq!(*ref_count_mut(d), 0);
   let v = TclObj::from_str("z")?;
