@@ -28,8 +28,8 @@ macro_rules! apply_type {
 
 /// to_tcl_bin_string
 pub fn to_tcl_bin_string(u: &[u8]) -> String {
-  format!("[binary format {{cu{}}} {{{}}}]",
-    u.len(), u.iter().map(|b| format!("{}", b)).collect::<Vec<_>>().join(" "))
+  format!("binary format {{cu{}}} {{{}}}", u.len(),
+    u.iter().map(|b| format!("0x{:02x}", b)).collect::<Vec<_>>().join(" "))
 }
 
 /// trait Constructor
@@ -113,7 +113,7 @@ impl std::fmt::Debug for WObj {
       WObj::Wi64(w) => format!("{{{}}}", w),
       WObj::Wi32(i) => format!("{{{}}}", i),
       WObj::Wbool(b) => format!("{{{}}}", b),
-      WObj::WVu8(u) => to_tcl_bin_string(u),
+      WObj::WVu8(u) => format!("[{}]", to_tcl_bin_string(u)),
       WObj::WStr(s) => format!("{{{}}}", s)})
   }
 }
@@ -130,7 +130,7 @@ impl std::fmt::Display for WObj {
       WObj::Wi64(w) => format!("{}", w),
       WObj::Wi32(i) => format!("{}", i),
       WObj::Wbool(b) => format!("{}", b),
-      WObj::WVu8(u) => to_tcl_bin_string(u),
+      WObj::WVu8(u) => format!("[{}]", to_tcl_bin_string(u)),
       WObj::WStr(s) => format!("{}", s)})
   }
 }
